@@ -1,7 +1,7 @@
 {
-  "last_reset_at": "2026-12-23T08:41:00-08:00",
-  "reset_load_psf": 0.0,
-  "reset_baseline_station_swe": 1.0,
+  "last_reset_at": null,
+  "reset_load_psf": null,
+  "reset_baseline_station_swe": null,
   "last_processed_gmail_msg_id": null,
   "last_processed_gmail_internal_date": 0,
   "last_processed_imap_uid": 907743,

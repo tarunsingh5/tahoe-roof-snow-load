@@ -551,11 +551,28 @@ def fetch_open_meteo(
 # Reply parsing & optional Gemini Vision photo analysis
 # ---------------------------------------------------------------------------
 
+def is_user_reply_message(
+    subject: str | None,
+    in_reply_to: str | None,
+    is_bot: bool,
+) -> bool:
+    """Return True only for actual user replies, never standalone automated reports."""
+    if is_bot:
+        return False
+    subj = (subject or "").strip().lower()
+    if subj.startswith("re:"):
+        return True
+    if (in_reply_to or "").strip():
+        return True
+    return False
+
+
 def strip_quoted_reply(text: str) -> str:
-    """Strip quoted email history, signatures, and bot footers."""
+    """Strip quoted email history, signatures, and automated report footers."""
     lines: list[str] = []
     for raw_line in text.splitlines():
         line = raw_line.strip()
+        lower = line.lower()
         if line.startswith(">"):
             continue
         if re.match(r"^On\s+.+\s+wrote:\s*$", line, re.IGNORECASE):
@@ -564,6 +581,12 @@ def strip_quoted_reply(text: str) -> str:
             break
         if "Reply to this email with a roof photo" in line:
             break
+        if "Need to refine or reset this tracker?" in line:
+            break
+        if lower.startswith("tahoe roof snow load report"):
+            break
+        if line == "---":
+            break
         lines.append(raw_line)
     return "\n".join(lines).strip()
 
@@ -571,7 +594,19 @@ def strip_quoted_reply(text: str) -> str:
 def parse_reset_command(reply_text: str, email_dt_pacific: datetime) -> dict[str, Any] | None:
     """Parse snow-removal reset intent, timestamp, and optional partial psf load."""
     clean = strip_quoted_reply(reply_text)
-    if not clean or not RESET_KEYWORDS_RE.search(clean):
+    if not clean:
+        return None
+    clean_lower = clean.lower()
+    if any(
+        marker in clean_lower
+        for marker in (
+            "10-day projected peak",
+            "peak 10-day projection",
+            "tell me the date/time",
+        )
+    ):
+        return None
+    if not RESET_KEYWORDS_RE.search(clean):
         return None
 
     # Optional remaining load in psf
@@ -847,7 +882,11 @@ def check_email_replies(
         summary["checked"] = True
         for internal_ms, msg_id, m in fetched:
             headers = {h["name"].lower(): h["value"] for h in (m.get("payload", {}).get("headers") or [])}
-            if headers.get("x-tahoe-snow-bot"):
+            if not is_user_reply_message(
+                headers.get("subject"),
+                headers.get("in-reply-to"),
+                bool(headers.get("x-tahoe-snow-bot")),
+            ):
                 state["last_processed_gmail_msg_id"] = msg_id
                 state["last_processed_gmail_internal_date"] = internal_ms
                 continue
@@ -883,7 +922,11 @@ def check_email_replies(
                 if typ_f != "OK" or not msg_data or not isinstance(msg_data[0], tuple):
                     continue
                 msg = email.message_from_bytes(msg_data[0][1], policy=policy.default)
-                if msg.get("X-Tahoe-Snow-Bot"):
+                if not is_user_reply_message(
+                    msg.get("Subject"),
+                    msg.get("In-Reply-To"),
+                    bool(msg.get("X-Tahoe-Snow-Bot")),
+                ):
                     state["last_processed_imap_uid"] = uid
                     continue
                 sender = _extract_email_address(msg.get("From"))

@@ -22,12 +22,25 @@ PACIFIC_TZ = ZoneInfo("America/Los_Angeles")
 class TestSnowLoadPhysicsAndBaseline(unittest.TestCase):
     def setUp(self) -> None:
         self.data = json.loads((REPO_ROOT / "data.json").read_text(encoding="utf-8"))
+        self.dec23_forecast_days = [
+            {"date": "2026-12-23", "label": "Wed 12/23", "hi": 36, "lo":  7, "snow":  0.00, "rain": 0.00, "slr": 12, "snowLevel": "Dry",         "cond": "Cloudy & cold", "ros": False},
+            {"date": "2026-12-24", "label": "Thu 12/24", "hi": 39, "lo": 24, "snow":  0.95, "rain": 0.00, "slr": 11, "snowLevel": "~5,800 ft",   "cond": "Watch starts",  "ros": False},
+            {"date": "2026-12-25", "label": "Fri 12/25", "hi": 38, "lo": 21, "snow":  4.98, "rain": 0.02, "slr": 10, "snowLevel": "~5,500 ft",   "cond": "Watch thru AM", "ros": False},
+            {"date": "2026-12-26", "label": "Sat 12/26", "hi": 41, "lo": 23, "snow":  5.50, "rain": 1.34, "slr":  9, "snowLevel": "6,200–7,000", "cond": "ROS spike",     "ros": True},
+            {"date": "2026-12-27", "label": "Sun 12/27", "hi": 33, "lo": 14, "snow":  0.23, "rain": 0.00, "slr": 12, "snowLevel": "~5,000 ft",   "cond": "Mostly sunny",  "ros": False},
+            {"date": "2026-12-28", "label": "Mon 12/28", "hi": 38, "lo": 13, "snow":  1.17, "rain": 0.00, "slr": 11, "snowLevel": "~5,500 ft",   "cond": "Light snow",    "ros": False},
+            {"date": "2026-12-29", "label": "Tue 12/29", "hi": 39, "lo": 21, "snow": 10.80, "rain": 0.02, "slr": 10, "snowLevel": "~5,600 ft",   "cond": "Heavy snow",    "ros": False},
+            {"date": "2026-12-30", "label": "Wed 12/30", "hi": 40, "lo": 29, "snow": 16.16, "rain": 0.30, "slr":  9, "snowLevel": "6,000–6,400", "cond": "Heavy wet",     "ros": True},
+            {"date": "2026-12-31", "label": "Thu 12/31", "hi": 40, "lo": 30, "snow":  3.74, "rain": 0.03, "slr":  9, "snowLevel": "~6,000 ft",   "cond": "Light snow",    "ros": False},
+            {"date": "2027-01-01", "label": "Fri 1/1",   "hi": 39, "lo": 30, "snow": 17.99, "rain": 0.30, "slr":  9, "snowLevel": "6,100–6,500", "cond": "Heavy wet",     "ros": True},
+            {"date": "2027-01-02", "label": "Sat 1/2",   "hi": 39, "lo": 25, "snow":  5.20, "rain": 0.19, "slr":  9, "snowLevel": "6,000–6,500", "cond": "Snow to rain",  "ros": True},
+        ]
 
     def test_dec23_baseline_summary_exact_match(self) -> None:
         summary = usl.build_summary(
-            self.data["forecast_days"],
-            self.data["base_swe_flat"],
-            self.data["property"]["default_footprint_sqft"],
+            self.dec23_forecast_days,
+            1.20,
+            1850,
         )
         # Pitched (0.90 / 0.75)
         self.assertEqual(summary["pitched"]["current_psf"], 5.6)
@@ -56,7 +69,12 @@ class TestSnowLoadPhysicsAndBaseline(unittest.TestCase):
         self.assertEqual(summary["total_rain_in"], 2.2)
         self.assertEqual(summary["ros_days"], 4)
 
-        # Stored summary matches computed summary
+    def test_live_data_json_self_consistent(self) -> None:
+        summary = usl.build_summary(
+            self.data["forecast_days"],
+            self.data["base_swe_flat"],
+            self.data["property"]["default_footprint_sqft"],
+        )
         self.assertEqual(self.data["summary"], summary)
 
     def test_status_thresholds(self) -> None:
@@ -94,6 +112,36 @@ class TestSeasonalGate(unittest.TestCase):
 
 
 class TestReplyParser(unittest.TestCase):
+    def test_is_user_reply_message_filters_non_replies_and_bots(self) -> None:
+        self.assertFalse(
+            usl.is_user_reply_message(
+                "Tahoe Roof Snow Load Report — Dec 23, 2026: 6.2 psf (SAFE)",
+                None,
+                is_bot=False,
+            )
+        )
+        self.assertTrue(
+            usl.is_user_reply_message(
+                "Re: Tahoe Roof Snow Load Report — Dec 23, 2026: 6.2 psf (SAFE)",
+                None,
+                is_bot=False,
+            )
+        )
+        self.assertTrue(
+            usl.is_user_reply_message(
+                "Snow update",
+                "<msg-id@example.com>",
+                is_bot=False,
+            )
+        )
+        self.assertFalse(
+            usl.is_user_reply_message(
+                "Re: Tahoe Roof Snow Load Report — Dec 23, 2026: 6.2 psf (SAFE)",
+                "<msg-id@example.com>",
+                is_bot=True,
+            )
+        )
+
     def test_full_clear_with_date_and_time(self) -> None:
         email_dt = datetime(2026, 12, 27, 16, 15, tzinfo=PACIFIC_TZ)
         body = "Roof cleared Dec 27 at 2 PM.\n\nOn Sun, Dec 27, 2026 wrote:\n> old report"
@@ -121,6 +169,27 @@ class TestReplyParser(unittest.TestCase):
             "> roof cleared Dec 1"
         )
         self.assertIsNone(usl.parse_reset_command(body, email_dt))
+
+    def test_ignores_automated_report_body_with_reset_instructions(self) -> None:
+        email_dt = datetime(2026, 12, 23, 8, 42, tzinfo=PACIFIC_TZ)
+        body = (
+            "Tahoe Roof Snow Load Report — Wednesday, December 23, 2026 (8:41 AM PST)\n"
+            "Current Load — SAFE\n"
+            "10-Day Projected Peak (through Sat, Jan 2, 2027)\n"
+            "---\n"
+            "Need to refine or reset this tracker? Reply to this email with a photo of the roof "
+            "or tell me the date/time roof snow removal occurred to reset the baseline to 0 psf.\n"
+        )
+        self.assertIsNone(usl.parse_reset_command(body, email_dt))
+
+    def test_ignores_inline_report_instructions_without_header(self) -> None:
+        email_dt = datetime(2026, 12, 23, 8, 42, tzinfo=PACIFIC_TZ)
+        body = (
+            "Check completed. 10-Day Projected Peak looks manageable.\n"
+            "Please tell me the date/time roof snow removal occurred to reset the baseline to 0 psf.\n"
+        )
+        self.assertIsNone(usl.parse_reset_command(body, email_dt))
+
 
 
 class TestWeatherParsers(unittest.TestCase):
