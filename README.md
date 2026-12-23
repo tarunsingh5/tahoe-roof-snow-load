@@ -26,10 +26,10 @@ Live dashboard for a **Meyers / South Lake Tahoe Home (~6,300 ft, El Dorado Coun
 - **Scenarios:**
   - **Pitched Roof (photo-refined comp shingle, ~4:12–5:12, zero sliding):** `0.90` snow / `0.75` rain-on-snow retention
   - **Ground / Flat Baseline:** `1.00` snow / `0.80` rain-on-snow retention
-- **Action Thresholds (against est. `P_f = 105 psf` from legacy `P_g = 150 psf`):**
-  - **Safe:** `< 50 psf`
-  - **Monitor:** `50 to < 75 psf`
-  - **Clear Roof:** `>= 75 psf`
+- **Action Thresholds (calibrated to 2023 deflection history; est. `P_f = 105 psf` from legacy `P_g = 150 psf`):**
+  - **Safe:** `< 40 psf`
+  - **Monitor:** `40 to < 55 psf`
+  - **Clear Roof:** `>= 55 psf`
 
 ## Privacy Boundary (Public Repo)
 

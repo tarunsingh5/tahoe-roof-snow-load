@@ -43,8 +43,8 @@ ELEV_M = 1920
 PSF_PER_IN_WATER = 5.2
 DESIGN_PG = 150.0
 DESIGN_PF = 105.0
-MONITOR_THRESHOLD = 50.0
-CLEAR_THRESHOLD = 75.0
+MONITOR_THRESHOLD = 40.0
+CLEAR_THRESHOLD = 55.0
 DEFAULT_FOOTPRINT = 1850
 
 SCENARIOS: dict[str, dict[str, float]] = {
@@ -1415,14 +1415,16 @@ def main(argv: list[str] | None = None) -> int:
         "schema_version": 1,
         "updated_at": now_pacific.isoformat(timespec="seconds"),
         "updated_display": now_pacific.strftime("%a, %b %-d, %Y (%-I:%M %p %Z)"),
-        "property": existing_data.get("property") or {
-            "title": "Meyers / South Lake Tahoe Home",
-            "subtitle": "Meyers / South Lake Tahoe, CA 96150 · 2,286 sq ft, 2-story, built 2004, ~4:12–5:12 comp shingle",
-            "elevation_label": "Meyers · ~6,300 ft",
-            "county_label": "El Dorado County, CA",
-            "default_footprint_sqft": DEFAULT_FOOTPRINT,
-            "design_pg_psf": DESIGN_PG,
-            "design_pf_psf": DESIGN_PF,
+        "property": {
+            **(existing_data.get("property") or {
+                "title": "Meyers / South Lake Tahoe Home",
+                "subtitle": "Meyers / South Lake Tahoe, CA 96150 · 2,286 sq ft, 2-story, built 2004, ~4:12–5:12 comp shingle",
+                "elevation_label": "Meyers · ~6,300 ft",
+                "county_label": "El Dorado County, CA",
+                "default_footprint_sqft": DEFAULT_FOOTPRINT,
+                "design_pg_psf": DESIGN_PG,
+                "design_pf_psf": DESIGN_PF,
+            }),
             "monitor_threshold_psf": MONITOR_THRESHOLD,
             "clear_threshold_psf": CLEAR_THRESHOLD,
         },

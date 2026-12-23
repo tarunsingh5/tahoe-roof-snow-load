@@ -121,7 +121,7 @@
           <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">ASCE 7 Ref.</span>
         </div>
         <p class="text-xs text-slate-600 leading-relaxed">
-          <strong>Safe:</strong> &lt; 50 psf · <strong>Monitor:</strong> 50–75 psf · <strong>Clear Roof:</strong> ≥ 75 psf (est. P<sub>f</sub> = 105 psf from 150 psf ground snow load baseline).
+          <strong>Safe:</strong> &lt; 40 psf · <strong>Monitor:</strong> 40–55 psf · <strong>Clear Roof:</strong> ≥ 55 psf (calibrated to 2023 deflection history; est. P<sub>f</sub> = 105 psf).
         </p>
       </div>
     </section>
@@ -226,10 +226,10 @@
             <span class="w-3 h-0.5 bg-slate-400 inline-block border-t border-dashed border-slate-500"></span> No-Melt Bound
           </span>
           <span class="inline-flex items-center gap-1.5">
-            <span class="w-3 h-0.5 bg-amber-500 inline-block"></span> Monitor (50 psf)
+            <span class="w-3 h-0.5 bg-amber-500 inline-block"></span> Monitor (40 psf)
           </span>
           <span class="inline-flex items-center gap-1.5">
-            <span class="w-3 h-0.5 bg-rose-600 inline-block"></span> Clear Roof (75 psf)
+            <span class="w-3 h-0.5 bg-rose-600 inline-block"></span> Clear Roof (55 psf)
           </span>
           <span class="inline-flex items-center gap-1.5">
             <span class="w-3 h-0.5 bg-slate-900 inline-block"></span> Est. Design (105 psf)
@@ -328,8 +328,8 @@
         default_footprint_sqft: 1850,
         design_pg_psf: 150.0,
         design_pf_psf: 105.0,
-        monitor_threshold_psf: 50.0,
-        clear_threshold_psf: 75.0
+        monitor_threshold_psf: 40.0,
+        clear_threshold_psf: 55.0
       },
       base_swe_flat: 1.20,
       base_psf_override: null,
@@ -400,8 +400,8 @@
       return {
         designPg: Number(p.design_pg_psf ?? 150.0),
         designPf: Number(p.design_pf_psf ?? 105.0),
-        monitorThreshold: Number(p.monitor_threshold_psf ?? 50.0),
-        clearThreshold: Number(p.clear_threshold_psf ?? 75.0)
+        monitorThreshold: Number(p.monitor_threshold_psf ?? 40.0),
+        clearThreshold: Number(p.clear_threshold_psf ?? 55.0)
       };
     }
 
@@ -794,10 +794,14 @@
         });
       }
 
+      const monitorLabel = `Monitor (${Math.round(monitorThreshold)} psf)`;
+      const clearLabel = `Clear Roof (${Math.round(clearThreshold)} psf)`;
+      const designLabel = `Est. Design Pf (${Math.round(designPf)} psf)`;
+
       datasets.push(
         {
           type: 'line',
-          label: 'Monitor (50 psf)',
+          label: monitorLabel,
           data: monitorLine,
           borderColor: '#f59e0b',
           borderWidth: 1.5,
@@ -809,7 +813,7 @@
         },
         {
           type: 'line',
-          label: 'Clear Roof (75 psf)',
+          label: clearLabel,
           data: clearLine,
           borderColor: '#e11d48',
           borderWidth: 1.5,
@@ -821,7 +825,7 @@
         },
         {
           type: 'line',
-          label: 'Est. Design Pf (105 psf)',
+          label: designLabel,
           data: designLine,
           borderColor: '#0f172a',
           borderWidth: 1.5,
@@ -880,7 +884,7 @@
               labels: {
                 boxWidth: 12,
                 font: { size: 11, weight: '500' },
-                filter: item => !['Monitor (50 psf)', 'Clear Roof (75 psf)', 'Est. Design Pf (105 psf)'].includes(item.text)
+                filter: item => ![monitorLabel, clearLabel, designLabel].includes(item.text)
               }
             },
             tooltip: {

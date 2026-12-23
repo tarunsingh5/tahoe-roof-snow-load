@@ -50,7 +50,7 @@ class TestSnowLoadPhysicsAndBaseline(unittest.TestCase):
         self.assertEqual(summary["pitched"]["peak_psf"], 47.8)
         self.assertEqual(summary["pitched"]["peak_pct_pf"], 45.6)
         self.assertEqual(summary["pitched"]["peak_lbs"], 88503)
-        self.assertEqual(summary["pitched"]["peak_status"], "SAFE")
+        self.assertEqual(summary["pitched"]["peak_status"], "MONITOR")
         self.assertEqual(summary["pitched"]["peak_label"], "Sat 1/2")
 
         # Flat / Ground (1.00 / 0.80)
@@ -79,10 +79,10 @@ class TestSnowLoadPhysicsAndBaseline(unittest.TestCase):
 
     def test_status_thresholds(self) -> None:
         self.assertEqual(usl.classify_status(0.0), "SAFE")
-        self.assertEqual(usl.classify_status(49.9), "SAFE")
-        self.assertEqual(usl.classify_status(50.0), "MONITOR")
-        self.assertEqual(usl.classify_status(74.9), "MONITOR")
-        self.assertEqual(usl.classify_status(75.0), "CLEAR ROOF")
+        self.assertEqual(usl.classify_status(39.9), "SAFE")
+        self.assertEqual(usl.classify_status(40.0), "MONITOR")
+        self.assertEqual(usl.classify_status(54.9), "MONITOR")
+        self.assertEqual(usl.classify_status(55.0), "CLEAR ROOF")
         self.assertEqual(usl.classify_status(110.0), "CLEAR ROOF")
 
     def test_melt_model_warm_sunny_vs_cold_storm(self) -> None:
