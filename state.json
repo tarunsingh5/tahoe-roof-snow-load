@@ -5,6 +5,7 @@
   "last_processed_gmail_msg_id": null,
   "last_processed_gmail_internal_date": 0,
   "last_processed_imap_uid": 907743,
+  "last_email_sent_date": "2026-12-23",
   "latest_photo_observation": {
     "badge": "Wed, Dec 23 \u00b7 2:50 PM PST",
     "header_chip": "Photo-Refined (2:50 PM PST)",

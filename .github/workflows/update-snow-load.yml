@@ -2,8 +2,7 @@ name: Update Tahoe Roof Snow Load
 
 on:
   schedule:
-    - cron: '0 15 * * *' # 8:00 AM PDT (UTC-7)
-    - cron: '0 16 * * *' # 8:00 AM PST (UTC-8)
+    - cron: '0 * * * *' # Hourly dashboard/reply refresh (Nov-Apr); daily email at ~8:00 AM Pacific
   workflow_dispatch:
     inputs:
       skip_email:
@@ -47,7 +46,7 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
 
-      - name: Guard for 8 AM Pacific & run updater
+      - name: Run hourly refresh & daily 8 AM Pacific email gate
         env:
           TZ: America/Los_Angeles
           GMAIL_CLIENT_ID: ${{ secrets.GMAIL_CLIENT_ID }}
@@ -63,14 +62,23 @@ jobs:
           INPUT_RESET_AT: ${{ inputs.reset_at }}
           INPUT_RESET_LOAD_PSF: ${{ inputs.reset_load_psf }}
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date +%H)" != "08" ]; then
-            echo "Skipping non-8AM Pacific DST run (current local hour: $(date +%H))"
-            exit 0
+          ARGS=()
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            MONTH=$(date +%m)
+            HOUR=$(date +%H)
+            case "$MONTH" in
+              05|06|07|08|09|10)
+                if [ "$HOUR" != "08" ]; then
+                  echo "Off-season (month $MONTH, hour $HOUR Pacific): only running daily 8 AM storm check."
+                  exit 0
+                fi
+                ;;
+            esac
+            ARGS+=(--scheduled-hourly)
           fi
 
           pip install -r requirements.txt
 
-          ARGS=()
           if [ "$INPUT_SKIP_EMAIL" = "true" ]; then
             ARGS+=(--skip-email)
           fi
@@ -91,4 +99,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data.json state.json
-          git diff --cached --quiet || (git commit -m "chore: daily snow load update $(date -u +%F)" && git push)
+          git diff --cached --quiet || (git commit -m "chore: snow load update $(date -u +%Y-%m-%dT%H:%MZ)" && git push)

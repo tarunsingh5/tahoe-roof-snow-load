@@ -310,5 +310,37 @@ class TestSanitizationAudit(unittest.TestCase):
         self.assertEqual(offenders, [], f"Sanitization audit failed: {offenders}")
 
 
+class TestEmailScheduleGuard(unittest.TestCase):
+    def test_scheduled_hourly_before_8am_skips_email(self) -> None:
+        dt = datetime(2026, 12, 24, 7, 5, tzinfo=PACIFIC_TZ)
+        send, _ = usl.should_send_email(dt, {"last_email_sent_date": None}, skip_email=False, scheduled_hourly=True)
+        self.assertFalse(send)
+
+    def test_scheduled_hourly_at_8am_sends_once(self) -> None:
+        dt = datetime(2026, 12, 24, 8, 5, tzinfo=PACIFIC_TZ)
+        send, _ = usl.should_send_email(dt, {"last_email_sent_date": "2026-12-23"}, skip_email=False, scheduled_hourly=True)
+        self.assertTrue(send)
+
+    def test_scheduled_hourly_at_9am_skips_if_already_sent(self) -> None:
+        dt = datetime(2026, 12, 24, 9, 5, tzinfo=PACIFIC_TZ)
+        send, _ = usl.should_send_email(dt, {"last_email_sent_date": "2026-12-24"}, skip_email=False, scheduled_hourly=True)
+        self.assertFalse(send)
+
+    def test_scheduled_hourly_at_9am_recovers_if_8am_missed(self) -> None:
+        dt = datetime(2026, 12, 24, 9, 5, tzinfo=PACIFIC_TZ)
+        send, _ = usl.should_send_email(dt, {"last_email_sent_date": "2026-12-23"}, skip_email=False, scheduled_hourly=True)
+        self.assertTrue(send)
+
+    def test_manual_run_sends_even_if_already_sent_today(self) -> None:
+        dt = datetime(2026, 12, 24, 15, 0, tzinfo=PACIFIC_TZ)
+        send, _ = usl.should_send_email(dt, {"last_email_sent_date": "2026-12-24"}, skip_email=False, scheduled_hourly=False)
+        self.assertTrue(send)
+
+    def test_skip_email_flag_always_skips(self) -> None:
+        dt = datetime(2026, 12, 24, 8, 5, tzinfo=PACIFIC_TZ)
+        send, _ = usl.should_send_email(dt, {"last_email_sent_date": None}, skip_email=True, scheduled_hourly=False)
+        self.assertFalse(send)
+
+
 if __name__ == "__main__":
     unittest.main()

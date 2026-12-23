@@ -1280,10 +1280,30 @@ def save_json(path: Path, payload: dict[str, Any]) -> None:
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 
+def should_send_email(
+    now_pacific: datetime,
+    state: dict[str, Any],
+    skip_email: bool,
+    scheduled_hourly: bool,
+) -> tuple[bool, str]:
+    """Ensure scheduled hourly runs send the daily email at most once per day (starting at 8 AM Pacific)."""
+    if skip_email:
+        return False, "Skipped (--skip-email)"
+    if not scheduled_hourly:
+        return True, "Manual/direct run"
+    today_str = now_pacific.strftime("%Y-%m-%d")
+    if state.get("last_email_sent_date") == today_str:
+        return False, f"Daily email already sent for {today_str}"
+    if now_pacific.hour < 8:
+        return False, f"Hourly refresh before 8 AM Pacific (hour {now_pacific.hour:02d})"
+    return True, f"Daily 8 AM Pacific window ({today_str})"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Update Tahoe Roof Snow Load dashboard data and send daily report.")
     parser.add_argument("--dry-run", action="store_true", help="Fetch live data and preview email without writing files or sending email.")
     parser.add_argument("--skip-email", action="store_true", help="Update data.json/state.json without sending an email.")
+    parser.add_argument("--scheduled-hourly", action="store_true", help="Send email at most once daily starting at 8:00 AM Pacific.")
     parser.add_argument("--force-season", action="store_true", help="Bypass the May 1 – Oct 31 off-season gate.")
     parser.add_argument("--reset-at", default=None, help="Manual snow-removal reset timestamp (ISO or date string).")
     parser.add_argument("--reset-load-psf", type=float, default=None, help="Manual remaining load in psf after clearing (default 0.0).")
@@ -1302,6 +1322,7 @@ def main(argv: list[str] | None = None) -> int:
         "last_processed_gmail_msg_id": None,
         "last_processed_gmail_internal_date": 0,
         "last_processed_imap_uid": 0,
+        "last_email_sent_date": None,
         "latest_photo_observation": existing_data.get("photo_baseline"),
         "last_run_at": None,
     })
@@ -1455,8 +1476,9 @@ def main(argv: list[str] | None = None) -> int:
     save_json(state_path, state)
     print(f"Wrote {data_path} and {state_path}.")
 
-    if args.skip_email:
-        print("Skipping email send (--skip-email).")
+    send_ok, send_reason = should_send_email(now_pacific, state, args.skip_email, args.scheduled_hourly)
+    print(f"Email gate: {send_reason}")
+    if not send_ok:
         return 0
 
     if not report_to_email:
@@ -1467,7 +1489,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     backend_used = send_email_report(subject, plain_body, html_body, report_to_email)
-    print(f"Sent daily report email via {backend_used}.")
+    state["last_email_sent_date"] = now_pacific.strftime("%Y-%m-%d")
+    save_json(state_path, state)
+    print(f"Sent daily report email via {backend_used} (recorded last_email_sent_date={state['last_email_sent_date']}).")
     return 0
 
 

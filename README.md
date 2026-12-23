@@ -12,11 +12,11 @@ Live dashboard for a **Meyers / South Lake Tahoe Home (~6,300 ft, El Dorado Coun
 | File | Purpose |
 | --- | --- |
 | `index.html` | Static interactive dashboard (Chart.js, scenario toggle, footprint slider). Fetches `./data.json` with an embedded Dec 23, 2026 baseline fallback. |
-| `data.json` | Regenerated daily by GitHub Actions with live NOHRSC SWE observations, NWS Reno alerts, KTVL climate summary, Open-Meteo 10-day forecast, and computed psf/lb summaries. |
-| `state.json` | Non-sensitive pipeline state (`last_reset_at`, `reset_load_psf`, `latest_photo_observation`, last processed email IDs/UIDs). |
-| `scripts/update_snow_load.py` | Main ETL, physics engine, seasonal gate, reply/photo parser, and email sender (supports both Gmail API OAuth2 and Gmail App Password SMTP/IMAP). |
+| `data.json` | Regenerated hourly during snow season (Nov 1 – Apr 30) by GitHub Actions with live NOHRSC SWE observations, NWS Reno alerts, KTVL climate summary, Open-Meteo 10-day forecast, and computed psf/lb summaries. |
+| `state.json` | Non-sensitive pipeline state (`last_reset_at`, `reset_load_psf`, `last_email_sent_date`, `latest_photo_observation`, last processed email IDs/UIDs). |
+| `scripts/update_snow_load.py` | Main ETL, physics engine, seasonal gate, hourly/daily email gate, reply/photo parser, and email sender (supports both Gmail API OAuth2 and Gmail App Password SMTP/IMAP). |
 | `scripts/get_gmail_refresh_token.py` | Local helper to generate a Gmail API OAuth2 refresh token for GitHub Secrets (Option B). |
-| `.github/workflows/update-snow-load.yml` | Runs daily at 8:00 AM `America/Los_Angeles` (Nov 1 – Apr 30; auto-skips off-season unless an accumulating snowstorm is forecast). |
+| `.github/workflows/update-snow-load.yml` | Runs hourly during Nov 1 – Apr 30 to refresh the dashboard and check Gmail replies, sends the daily email once at ~8:00 AM `America/Los_Angeles` (with next-hour fallback if delayed), and checks off-season (May 1 – Oct 31) once daily at 8:00 AM Pacific. |
 
 ## Physics & Thresholds
 
