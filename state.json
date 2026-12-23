@@ -6,28 +6,28 @@
   "last_processed_gmail_internal_date": 0,
   "last_processed_imap_uid": 907743,
   "latest_photo_observation": {
-    "badge": "Wed, Dec 23 \u00b7 11:43 AM PST",
-    "header_chip": "Photo-Refined (11:43 AM PST)",
-    "ice_badge": "Early Icicles",
-    "ice_summary": "11:43 AM photos show ~6\u201318\" icicles along the left eave (above upstairs windows) and ~4\u201312\" on the porch/right edge. Re-check after Dec 24\u201325 snow and Dec 26 rain-on-snow.",
+    "badge": "Wed, Dec 23 \u00b7 2:50 PM PST",
+    "header_chip": "Photo-Refined (2:50 PM PST)",
+    "ice_badge": "Right-Eave Icicles",
+    "ice_summary": "2:50 PM comparison vs. 11:43 AM shows direct afternoon sun cleared nearly all left-eave icicles with active dripping, while shaded upper right-eave icicles grew to ~8\u201316\" (heaviest near rear-right corner) and ~4\u201310\" along the front porch edge. Watch the shaded right eave after Dec 24\u201326 storms.",
     "bullets": [
       {
         "label": "Roof geometry:",
         "text": "Symmetrical wood-frame gable, ~4:12\u20135:12 pitch (~18\u00b0\u201323\u00b0) composition shingle; front porch overhang ~2.5:12\u20133.5:12."
       },
       {
-        "label": "Snow coverage & drift:",
-        "text": "Uniform ~6\u201310\" blanket across both slopes with no heavy asymmetrical drifting or cornices."
+        "label": "Snow coverage & depth:",
+        "text": "100% continuous ~6\u201310\" settled snow blanket across both slopes and porch roof with zero bare shingles and no asymmetrical wind drifting."
       },
       {
-        "label": "Sliding behavior:",
-        "text": "100% ridge-to-eave retention with zero sliding (neighbor's green ribbed metal roof on the left shed ~50\u201360% of its lower slope)."
+        "label": "Sun vs. shade melt behavior:",
+        "text": "Direct afternoon sun cleared almost all 6\u201318\" left-eave icicles with visible ground dripping, while the afternoon-shaded right slope held steady with zero sliding."
       },
       {
-        "label": "Icicles / ice dams:",
-        "text": "Early icicles forming along the left eave above upstairs windows (~6\u201318\") and front porch / right eave (~4\u201312\"). Watch closely after Dec 24\u201326 storms."
+        "label": "Icicles / ice-dam watch:",
+        "text": "Focus shifted to the shaded upper right eave, where icicles grew to ~8\u201316\" (heaviest near rear-right corner), plus ~4\u201310\" along the front porch edge. Re-check after Dec 24\u201326 storms."
       }
     ]
   },
-  "last_run_at": "2026-12-23T14:44:13-08:00"
+  "last_run_at": "2026-12-23T14:56:59-08:00"
 }
