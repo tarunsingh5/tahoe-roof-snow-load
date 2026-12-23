@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T14:31:10-08:00",
-  "updated_display": "Wed, Dec 23, 2026 (2:31 PM PST)",
+  "updated_at": "2026-12-23T14:33:36-08:00",
+  "updated_display": "Wed, Dec 23, 2026 (2:33 PM PST)",
   "property": {
     "title": "Meyers / South Lake Tahoe Home",
     "subtitle": "Meyers / South Lake Tahoe, CA 96150 \u00b7 2,286 sq ft, 2-story, built 2004, ~4:12\u20135:12 comp shingle",
@@ -13,13 +13,13 @@
     "monitor_threshold_psf": 50.0,
     "clear_threshold_psf": 75.0
   },
-  "base_swe_flat": 0.0,
+  "base_swe_flat": 1.0,
   "base_psf_override": null,
-  "base_source_note": "Baseline reset to 0.0 psf after roof clearing on Dec 23, 2026 at 8:41 AM PST; accumulating post-clearing Open-Meteo hourly precip (+0.00\" SWE).",
+  "base_source_note": "Starting SWE of 1.00\" uses NOHRSC Fallen Leaf Lake (FLFC1, 6,260 ft) = 5.2 psf flat / 4.7 psf pitched.",
   "reset_info": {
-    "last_reset_at": "2026-12-23T08:41:00-08:00",
-    "reset_load_psf": 0.0,
-    "note": "Baseline reset to 0.0 psf after roof clearing on Dec 23, 2026 at 8:41 AM PST; accumulating post-clearing Open-Meteo hourly precip (+0.00\" SWE)."
+    "last_reset_at": null,
+    "reset_load_psf": null,
+    "note": null
   },
   "weather_watch": {
     "active": true,
@@ -263,25 +263,25 @@
     "peak_rain_in": 3.61,
     "peak_rain_label": "Wed 12/30",
     "pitched": {
-      "current_psf": 0.0,
-      "current_pct_pf": 0.0,
-      "current_lbs": 0,
+      "current_psf": 4.7,
+      "current_pct_pf": 4.5,
+      "current_lbs": 8658,
       "current_status": "SAFE",
-      "peak_psf": 50.6,
-      "peak_pct_pf": 48.2,
-      "peak_lbs": 93691,
+      "peak_psf": 55.3,
+      "peak_pct_pf": 52.7,
+      "peak_lbs": 102349,
       "peak_status": "MONITOR",
       "peak_label": "Fri 1/1",
       "peak_date": "2027-01-01"
     },
     "flat": {
-      "current_psf": 0.0,
-      "current_pct_pf": 0.0,
-      "current_lbs": 0,
+      "current_psf": 5.2,
+      "current_pct_pf": 5.0,
+      "current_lbs": 9620,
       "current_status": "SAFE",
-      "peak_psf": 55.5,
-      "peak_pct_pf": 52.8,
-      "peak_lbs": 102658,
+      "peak_psf": 60.7,
+      "peak_pct_pf": 57.8,
+      "peak_lbs": 112278,
       "peak_status": "MONITOR",
       "peak_label": "Fri 1/1",
       "peak_date": "2027-01-01"
