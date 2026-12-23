@@ -229,6 +229,12 @@ PRECIPITATION (IN)
         self.assertEqual(parsed["min_temp_f"], -2)
         self.assertEqual(parsed["peak_gust_mph"], 51)
 
+    def test_to_feet_unit_conversion(self) -> None:
+        self.assertAlmostEqual(usl._to_feet(5500.0, "ft"), 5500.0)
+        self.assertAlmostEqual(usl._to_feet(1920.0, "m"), 1920.0 * 3.28084, places=2)
+        self.assertIsNone(usl._to_feet(None, "ft"))
+        self.assertIsNone(usl._to_feet(None, "m"))
+
 
 class TestSanitizationAudit(unittest.TestCase):
     def test_no_sensitive_strings_in_repo(self) -> None:

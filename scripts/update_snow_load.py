@@ -436,6 +436,15 @@ def _wmo_condition_label(code: int | None, snow_in: float, rain_in: float, ros: 
     return mapping.get(int(code) if code is not None else -1, "Variable clouds")
 
 
+def _to_feet(val: float | None, unit: str) -> float | None:
+    if val is None:
+        return None
+    u = (unit or "m").strip().lower()
+    if u in ("ft", "feet", "foot"):
+        return float(val)
+    return float(val) * 3.28084
+
+
 def fetch_open_meteo(
     now_pacific: datetime,
     existing_snowpack: bool = True,
@@ -453,11 +462,12 @@ def fetch_open_meteo(
 
     daily = data.get("daily", {})
     hourly = data.get("hourly", {})
+    freeze_unit = str((data.get("hourly_units") or {}).get("freezing_level_height") or "m")
 
     h_times: list[str] = hourly.get("time", [])
     h_precip: list[float] = hourly.get("precipitation", [])
     h_rain: list[float] = hourly.get("rain", [])
-    h_freeze_m: list[float] = hourly.get("freezing_level_height", [])
+    h_freeze: list[float] = hourly.get("freezing_level_height", [])
     h_temp_f: list[float] = hourly.get("temperature_2m", [])
 
     # Organize hourly records by date & keep full hourly list for post-reset accumulation
@@ -467,7 +477,7 @@ def fetch_open_meteo(
         dt_local = datetime.fromisoformat(t_str).replace(tzinfo=PACIFIC_TZ)
         p_in = float(h_precip[idx] or 0.0)
         r_in = float(h_rain[idx] or 0.0)
-        f_m = h_freeze_m[idx]
+        f_raw = h_freeze[idx]
         t_f = float(h_temp_f[idx]) if (idx < len(h_temp_f) and h_temp_f[idx] is not None) else None
         rec = {
             "time": dt_local,
@@ -476,7 +486,7 @@ def fetch_open_meteo(
             "precip": p_in,
             "rain": r_in,
             "snow_swe": max(0.0, p_in - r_in),
-            "freeze_ft": float(f_m) * 3.28084 if f_m is not None else None,
+            "freeze_ft": _to_feet(float(f_raw), freeze_unit) if f_raw is not None else None,
             "temp_f": t_f,
         }
         hourly_by_date.setdefault(rec["date"], []).append(rec)
