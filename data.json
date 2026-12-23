@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T12:00:00-08:00",
-  "updated_display": "Wed, Dec 23, 2026 (Midday PST)",
+  "updated_at": "2026-12-23T14:31:10-08:00",
+  "updated_display": "Wed, Dec 23, 2026 (2:31 PM PST)",
   "property": {
     "title": "Meyers / South Lake Tahoe Home",
-    "subtitle": "Meyers / South Lake Tahoe, CA 96150 · 2,286 sq ft, 2-story, built 2004, ~4:12–5:12 comp shingle",
-    "elevation_label": "Meyers · ~6,300 ft",
+    "subtitle": "Meyers / South Lake Tahoe, CA 96150 \u00b7 2,286 sq ft, 2-story, built 2004, ~4:12\u20135:12 comp shingle",
+    "elevation_label": "Meyers \u00b7 ~6,300 ft",
     "county_label": "El Dorado County, CA",
     "default_footprint_sqft": 1850,
     "design_pg_psf": 150.0,
@@ -13,62 +13,62 @@
     "monitor_threshold_psf": 50.0,
     "clear_threshold_psf": 75.0
   },
-  "base_swe_flat": 1.2,
+  "base_swe_flat": 0.0,
   "base_psf_override": null,
-  "base_source_note": "Per homeowner report, roof was bare prior to the Sunday, Dec 20 storm. Starting SWE of 1.20\" uses NOHRSC Fallen Leaf Lake (FLFC1, 6,260 ft) = 6.2 psf flat / 5.6 psf pitched.",
+  "base_source_note": "Baseline reset to 0.0 psf after roof clearing on Dec 23, 2026 at 8:41 AM PST; accumulating post-clearing Open-Meteo hourly precip (+0.00\" SWE).",
   "reset_info": {
-    "last_reset_at": null,
-    "reset_load_psf": null,
-    "note": null
+    "last_reset_at": "2026-12-23T08:41:00-08:00",
+    "reset_load_psf": 0.0,
+    "note": "Baseline reset to 0.0 psf after roof clearing on Dec 23, 2026 at 8:41 AM PST; accumulating post-clearing Open-Meteo hourly precip (+0.00\" SWE)."
   },
   "weather_watch": {
     "active": true,
     "title": "Winter Storm Watch",
-    "badge": "Thu 7 PM – Fri 10 AM",
-    "summary": "NWS Reno watch for basin 4–8\" (8–14\" above 7,000 ft). Sat Dec 26 bumped on Weather Underground from 5.8\" to 9.2\" with rain-on-snow mix risk still flagged."
+    "badge": "Sat 4 AM \u2013 Sun 4 AM",
+    "summary": "...TWO QUICK MOVING STORMS BRING SNOW, GUSTY WINDS AND TRAVEL IMPACTS FOR THE CHRISTMAS HOLIDAY WEEKEND... Also active: Winter Weather Advisory."
   },
   "ice_dam_watch": {
     "badge": "Early Icicles",
-    "summary": "11:43 AM photos show ~6–18\" icicles along the left eave (above upstairs windows) and ~4–12\" on the porch/right edge. Re-check after Dec 24–25 snow and Dec 26 rain-on-snow."
+    "summary": "11:43 AM photos show ~6\u201318\" icicles along the left eave (above upstairs windows) and ~4\u201312\" on the porch/right edge. Re-check after Dec 24\u201325 snow and Dec 26 rain-on-snow."
   },
   "photo_baseline": {
-    "badge": "Wed, Dec 23 · 11:43 AM PST",
+    "badge": "Wed, Dec 23 \u00b7 11:43 AM PST",
     "header_chip": "Photo-Refined (11:43 AM PST)",
     "bullets": [
       {
         "label": "Roof geometry:",
-        "text": "Symmetrical wood-frame gable, ~4:12–5:12 pitch (~18°–23°) composition shingle; front porch overhang ~2.5:12–3.5:12."
+        "text": "Symmetrical wood-frame gable, ~4:12\u20135:12 pitch (~18\u00b0\u201323\u00b0) composition shingle; front porch overhang ~2.5:12\u20133.5:12."
       },
       {
         "label": "Snow coverage & drift:",
-        "text": "Uniform ~6–10\" blanket across both slopes with no heavy asymmetrical drifting or cornices."
+        "text": "Uniform ~6\u201310\" blanket across both slopes with no heavy asymmetrical drifting or cornices."
       },
       {
         "label": "Sliding behavior:",
-        "text": "100% ridge-to-eave retention with zero sliding (neighbor's green ribbed metal roof on the left shed ~50–60% of its lower slope)."
+        "text": "100% ridge-to-eave retention with zero sliding (neighbor's green ribbed metal roof on the left shed ~50\u201360% of its lower slope)."
       },
       {
         "label": "Icicles / ice dams:",
-        "text": "Early icicles forming along the left eave above upstairs windows (~6–18\") and front porch / right eave (~4–12\"). Watch closely after Dec 24–26 storms."
+        "text": "Early icicles forming along the left eave above upstairs windows (~6\u201318\") and front porch / right eave (~4\u201312\"). Watch closely after Dec 24\u201326 storms."
       }
     ]
   },
-  "stations_header": "Nearby Observed SWE Stations (NOHRSC, Dec 22)",
-  "stations_updated_note": "Latest published Sierra Nevada sensor readings (Dec 22 06 UTC; no newer Dec 23 FLFC1 reading yet). Fallen Leaf Lake matches Meyers' ~6,300 ft elevation.",
+  "stations_header": "Nearby Observed SWE Stations (NOHRSC, 2026-12-23 06 UTC)",
+  "stations_updated_note": "Latest published Sierra Nevada sensor readings (2026-12-23 06 UTC). Fallen Leaf Lake matches Meyers' ~6,300 ft elevation.",
   "stations": [
     {
       "id": "FLFC1",
       "name": "Fallen Leaf Lake",
       "elev": "6,260 ft",
-      "swe": 1.2,
-      "note": "Closest match to Meyers (~6,300 ft) — baseline used",
+      "swe": 1.0,
+      "note": "Closest match to Meyers (~6,300 ft) \u2014 baseline used",
       "highlight": true
     },
     {
       "id": "THOC1",
       "name": "Tahoe City Cross",
       "elev": "6,791 ft",
-      "swe": 2.5,
+      "swe": 2.3,
       "note": "North shore, ~500 ft higher",
       "highlight": false
     },
@@ -84,7 +84,7 @@
       "id": "HVNC1",
       "name": "Heavenly Valley SNOTEL",
       "elev": "8,573 ft",
-      "swe": 5.7,
+      "swe": 5.6,
       "note": "Upper mountain benchmark",
       "highlight": false
     },
@@ -98,61 +98,193 @@
     }
   ],
   "forecast_days": [
-    {"date": "2026-12-23", "label": "Wed 12/23", "hi": 36, "lo":  7, "snow":  0.00, "rain": 0.00, "slr": 12, "snowLevel": "Dry",         "cond": "Cloudy & cold · 6–10\" obs.", "ros": false},
-    {"date": "2026-12-24", "label": "Thu 12/24", "hi": 39, "lo": 24, "snow":  0.95, "rain": 0.00, "slr": 11, "snowLevel": "~5,800 ft",   "cond": "Watch starts 7 PM PST",        "ros": false},
-    {"date": "2026-12-25", "label": "Fri 12/25", "hi": 38, "lo": 21, "snow":  4.98, "rain": 0.02, "slr": 10, "snowLevel": "~5,500 ft",   "cond": "Watch thru 10 AM PST",         "ros": false},
-    {"date": "2026-12-26", "label": "Sat 12/26", "hi": 41, "lo": 23, "snow":  5.50, "rain": 1.34, "slr":  9, "snowLevel": "6,200–7,000", "cond": "ROS spike (WU 9.2\" snow)",    "ros": true},
-    {"date": "2026-12-27", "label": "Sun 12/27", "hi": 33, "lo": 14, "snow":  0.23, "rain": 0.00, "slr": 12, "snowLevel": "~5,000 ft",   "cond": "Mostly sunny & cold",          "ros": false},
-    {"date": "2026-12-28", "label": "Mon 12/28", "hi": 38, "lo": 13, "snow":  1.17, "rain": 0.00, "slr": 11, "snowLevel": "~5,500 ft",   "cond": "Light snow late",              "ros": false},
-    {"date": "2026-12-29", "label": "Tue 12/29", "hi": 39, "lo": 21, "snow": 10.80, "rain": 0.02, "slr": 10, "snowLevel": "~5,600 ft",   "cond": "Heavy snow (WU 12.0\")",       "ros": false},
-    {"date": "2026-12-30", "label": "Wed 12/30", "hi": 40, "lo": 29, "snow": 16.16, "rain": 0.30, "slr":  9, "snowLevel": "6,000–6,400", "cond": "Heavy wet snow + mix",         "ros": true},
-    {"date": "2026-12-31", "label": "Thu 12/31", "hi": 40, "lo": 30, "snow":  3.74, "rain": 0.03, "slr":  9, "snowLevel": "~6,000 ft",   "cond": "Light snow (WU 12.5\")",       "ros": false},
-    {"date": "2027-01-01", "label": "Fri 1/1",   "hi": 39, "lo": 30, "snow": 17.99, "rain": 0.30, "slr":  9, "snowLevel": "6,100–6,500", "cond": "Heavy wet snow + mix",         "ros": true},
-    {"date": "2027-01-02", "label": "Sat 1/2",   "hi": 39, "lo": 25, "snow":  5.20, "rain": 0.19, "slr":  9, "snowLevel": "6,000–6,500", "cond": "Snow changing to rain",        "ros": true}
+    {
+      "date": "2026-12-23",
+      "label": "Wed 12/23",
+      "hi": 32,
+      "lo": 1,
+      "snow": 0.0,
+      "rain": 0.0,
+      "slr": 10,
+      "snowLevel": "Dry",
+      "cond": "Dry (rem. day)",
+      "ros": false
+    },
+    {
+      "date": "2026-12-24",
+      "label": "Thu 12/24",
+      "hi": 38,
+      "lo": 27,
+      "snow": 0.0,
+      "rain": 0.0,
+      "slr": 9,
+      "snowLevel": "Dry",
+      "cond": "Overcast",
+      "ros": false
+    },
+    {
+      "date": "2026-12-25",
+      "label": "Fri 12/25",
+      "hi": 34,
+      "lo": 16,
+      "snow": 4.89,
+      "rain": 0.01,
+      "slr": 10,
+      "snowLevel": "12,600\u201317,100",
+      "cond": "Moderate snow",
+      "ros": false
+    },
+    {
+      "date": "2026-12-26",
+      "label": "Sat 12/26",
+      "hi": 35,
+      "lo": 16,
+      "snow": 10.17,
+      "rain": 0.68,
+      "slr": 9,
+      "snowLevel": "12,900\u201321,700",
+      "cond": "Heavy wet snow + mix",
+      "ros": true
+    },
+    {
+      "date": "2026-12-27",
+      "label": "Sun 12/27",
+      "hi": 37,
+      "lo": 14,
+      "snow": 0.0,
+      "rain": 0.0,
+      "slr": 9,
+      "snowLevel": "Dry",
+      "cond": "Foggy",
+      "ros": false
+    },
+    {
+      "date": "2026-12-28",
+      "label": "Mon 12/28",
+      "hi": 38,
+      "lo": 20,
+      "snow": 0.0,
+      "rain": 0.0,
+      "slr": 9,
+      "snowLevel": "Dry",
+      "cond": "Overcast",
+      "ros": false
+    },
+    {
+      "date": "2026-12-29",
+      "label": "Tue 12/29",
+      "hi": 33,
+      "lo": 25,
+      "snow": 5.31,
+      "rain": 0.2,
+      "slr": 9,
+      "snowLevel": "14,200\u201319,600",
+      "cond": "Rain-on-snow / mix",
+      "ros": true
+    },
+    {
+      "date": "2026-12-30",
+      "label": "Wed 12/30",
+      "hi": 37,
+      "lo": 30,
+      "snow": 4.75,
+      "rain": 3.61,
+      "slr": 9,
+      "snowLevel": "18,100\u201325,300",
+      "cond": "Rain-on-snow / mix",
+      "ros": true
+    },
+    {
+      "date": "2026-12-31",
+      "label": "Thu 12/31",
+      "hi": 31,
+      "lo": 26,
+      "snow": 31.27,
+      "rain": 0.0,
+      "slr": 11,
+      "snowLevel": "14,600\u201318,900",
+      "cond": "Heavy snow",
+      "ros": false
+    },
+    {
+      "date": "2027-01-01",
+      "label": "Fri 1/1",
+      "hi": 26,
+      "lo": 11,
+      "snow": 16.41,
+      "rain": 0.0,
+      "slr": 11,
+      "snowLevel": "10,700\u201314,300",
+      "cond": "Heavy snow",
+      "ros": false
+    },
+    {
+      "date": "2027-01-02",
+      "label": "Sat 1/2",
+      "hi": 29,
+      "lo": 6,
+      "snow": 0.0,
+      "rain": 0.0,
+      "slr": 11,
+      "snowLevel": "Dry",
+      "cond": "Overcast",
+      "ros": false
+    }
   ],
   "alerts": [
     {
       "event": "Winter Storm Watch",
-      "headline": "NWS Reno Winter Storm Watch (Thu 7 PM – Fri 10 AM PST)",
-      "onset": "2026-12-24T19:00:00-08:00",
+      "headline": "Winter Storm Watch issued December 23 at 10:31AM PST until December 27 at 4:00AM PST by NWS Reno NV",
+      "onset": "2026-12-26T04:00:00-08:00",
+      "ends": "2026-12-27T04:00:00-08:00",
+      "window": "Sat 4 AM \u2013 Sun 4 AM",
+      "summary": "...TWO QUICK MOVING STORMS BRING SNOW, GUSTY WINDS AND TRAVEL IMPACTS FOR THE CHRISTMAS HOLIDAY WEEKEND..."
+    },
+    {
+      "event": "Winter Weather Advisory",
+      "headline": "Winter Weather Advisory issued December 23 at 10:31AM PST until December 25 at 10:00AM PST by NWS Reno NV",
+      "onset": "2026-12-24T16:00:00-08:00",
       "ends": "2026-12-25T10:00:00-08:00",
-      "summary": "4–8\" basin snow (8–14\" above 7,000 ft)."
+      "window": "Thu 4 PM \u2013 Fri 10 AM",
+      "summary": "...TWO QUICK MOVING STORMS BRING SNOW, GUSTY WINDS AND TRAVEL IMPACTS FOR THE CHRISTMAS HOLIDAY WEEKEND..."
     }
   ],
   "ktvl_cli": {
-    "date": "2026-12-20",
-    "precip_in": 0.37,
-    "peak_gust_mph": 51
+    "date": "2026-12-22",
+    "precip_in": 0.0,
+    "max_temp_f": 27,
+    "min_temp_f": -2,
+    "peak_gust_mph": 15
   },
   "summary": {
-    "total_snow_in": 66.72,
-    "total_rain_in": 2.2,
-    "ros_days": 4,
-    "peak_rain_in": 1.34,
-    "peak_rain_label": "Sat 12/26",
+    "total_snow_in": 72.8,
+    "total_rain_in": 4.5,
+    "ros_days": 3,
+    "peak_rain_in": 3.61,
+    "peak_rain_label": "Wed 12/30",
     "pitched": {
-      "current_psf": 5.6,
-      "current_pct_pf": 5.3,
-      "current_lbs": 10390,
+      "current_psf": 0.0,
+      "current_pct_pf": 0.0,
+      "current_lbs": 0,
       "current_status": "SAFE",
-      "peak_psf": 47.8,
-      "peak_pct_pf": 45.6,
-      "peak_lbs": 88503,
-      "peak_status": "SAFE",
-      "peak_label": "Sat 1/2",
-      "peak_date": "2027-01-02"
+      "peak_psf": 50.6,
+      "peak_pct_pf": 48.2,
+      "peak_lbs": 93691,
+      "peak_status": "MONITOR",
+      "peak_label": "Fri 1/1",
+      "peak_date": "2027-01-01"
     },
     "flat": {
-      "current_psf": 6.2,
-      "current_pct_pf": 5.9,
-      "current_lbs": 11544,
+      "current_psf": 0.0,
+      "current_pct_pf": 0.0,
+      "current_lbs": 0,
       "current_status": "SAFE",
-      "peak_psf": 52.8,
-      "peak_pct_pf": 50.3,
-      "peak_lbs": 97631,
+      "peak_psf": 55.5,
+      "peak_pct_pf": 52.8,
+      "peak_lbs": 102658,
       "peak_status": "MONITOR",
-      "peak_label": "Sat 1/2",
-      "peak_date": "2027-01-02"
+      "peak_label": "Fri 1/1",
+      "peak_date": "2027-01-01"
     }
   }
 }

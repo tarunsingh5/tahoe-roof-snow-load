@@ -1,33 +1,33 @@
 {
-  "last_reset_at": null,
-  "reset_load_psf": null,
-  "reset_baseline_station_swe": null,
+  "last_reset_at": "2026-12-23T08:41:00-08:00",
+  "reset_load_psf": 0.0,
+  "reset_baseline_station_swe": 1.0,
   "last_processed_gmail_msg_id": null,
   "last_processed_gmail_internal_date": 0,
-  "last_processed_imap_uid": 0,
+  "last_processed_imap_uid": 907743,
   "latest_photo_observation": {
-    "badge": "Wed, Dec 23 · 11:43 AM PST",
+    "badge": "Wed, Dec 23 \u00b7 11:43 AM PST",
     "header_chip": "Photo-Refined (11:43 AM PST)",
     "ice_badge": "Early Icicles",
-    "ice_summary": "11:43 AM photos show ~6–18\" icicles along the left eave (above upstairs windows) and ~4–12\" on the porch/right edge. Re-check after Dec 24–25 snow and Dec 26 rain-on-snow.",
+    "ice_summary": "11:43 AM photos show ~6\u201318\" icicles along the left eave (above upstairs windows) and ~4\u201312\" on the porch/right edge. Re-check after Dec 24\u201325 snow and Dec 26 rain-on-snow.",
     "bullets": [
       {
         "label": "Roof geometry:",
-        "text": "Symmetrical wood-frame gable, ~4:12–5:12 pitch (~18°–23°) composition shingle; front porch overhang ~2.5:12–3.5:12."
+        "text": "Symmetrical wood-frame gable, ~4:12\u20135:12 pitch (~18\u00b0\u201323\u00b0) composition shingle; front porch overhang ~2.5:12\u20133.5:12."
       },
       {
         "label": "Snow coverage & drift:",
-        "text": "Uniform ~6–10\" blanket across both slopes with no heavy asymmetrical drifting or cornices."
+        "text": "Uniform ~6\u201310\" blanket across both slopes with no heavy asymmetrical drifting or cornices."
       },
       {
         "label": "Sliding behavior:",
-        "text": "100% ridge-to-eave retention with zero sliding (neighbor's green ribbed metal roof on the left shed ~50–60% of its lower slope)."
+        "text": "100% ridge-to-eave retention with zero sliding (neighbor's green ribbed metal roof on the left shed ~50\u201360% of its lower slope)."
       },
       {
         "label": "Icicles / ice dams:",
-        "text": "Early icicles forming along the left eave above upstairs windows (~6–18\") and front porch / right eave (~4–12\"). Watch closely after Dec 24–26 storms."
+        "text": "Early icicles forming along the left eave above upstairs windows (~6\u201318\") and front porch / right eave (~4\u201312\"). Watch closely after Dec 24\u201326 storms."
       }
     ]
   },
-  "last_run_at": "2026-12-23T12:00:00-08:00"
+  "last_run_at": "2026-12-23T14:31:10-08:00"
 }
