@@ -57,16 +57,28 @@
           </p>
         </div>
 
-        <!-- Scenario Toggle -->
-        <div class="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200 self-start lg:self-center">
-          <button id="btnPitched" type="button"
-            class="scenario-btn-active px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap">
-            Pitched Roof (0.90 / 0.75)
-          </button>
-          <button id="btnFlat" type="button"
-            class="scenario-btn-inactive px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap">
-            Ground / Flat (1.00 / 0.80)
-          </button>
+        <!-- Scenario & Melt Toggles -->
+        <div class="flex flex-wrap items-center gap-2 self-start lg:self-center">
+          <div class="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200">
+            <button id="btnPitched" type="button"
+              class="scenario-btn-active px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap">
+              Pitched Roof (0.90 / 0.75)
+            </button>
+            <button id="btnFlat" type="button"
+              class="scenario-btn-inactive px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap">
+              Ground / Flat (1.00 / 0.80)
+            </button>
+          </div>
+          <div class="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200" title="Toggle hourly temperature + Sierra solar + heated-roof basal melt estimate">
+            <button id="btnMeltOn" type="button"
+              class="scenario-btn-active px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap">
+              Est. Melt: ON
+            </button>
+            <button id="btnMeltOff" type="button"
+              class="scenario-btn-inactive px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap">
+              No-Melt
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -169,8 +181,8 @@
             + — liquid rain
           </p>
         </div>
-        <p class="mt-3 text-xs text-slate-500">
-          Est. storm total: <span id="addedLoadTotal" class="font-semibold text-slate-800 tabular-nums">—</span> psf added
+        <p id="stormTotalLine" class="mt-3 text-xs text-slate-500">
+          Est. storm total: <span id="addedLoadTotal" class="font-semibold text-slate-800 tabular-nums">—</span> psf added<span id="meltLoadTotalWrap" class="hidden"> · <span id="meltLoadTotal" class="font-semibold text-teal-700 tabular-nums">—</span> psf melt</span>
         </p>
       </div>
 
@@ -211,6 +223,9 @@
         </div>
         <div class="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-600">
           <span class="inline-flex items-center gap-1.5">
+            <span class="w-3 h-0.5 bg-slate-400 inline-block border-t border-dashed border-slate-500"></span> No-Melt Bound
+          </span>
+          <span class="inline-flex items-center gap-1.5">
             <span class="w-3 h-0.5 bg-amber-500 inline-block"></span> Monitor (50 psf)
           </span>
           <span class="inline-flex items-center gap-1.5">
@@ -245,6 +260,7 @@
               <th class="px-3 py-3 text-right">Snow (in)</th>
               <th class="px-3 py-3 text-right">Rain (in)</th>
               <th class="px-3 py-3 text-right">Added Load</th>
+              <th class="px-3 py-3 text-right">Est. Melt</th>
               <th class="px-3 py-3 text-right">Cumul. Load</th>
               <th class="px-3 py-3 text-right">Est. Total lbs</th>
               <th class="px-4 py-3 text-left">Status &amp; Notes</th>
@@ -283,6 +299,7 @@
           <ul class="text-xs text-slate-600 space-y-2 leading-relaxed list-disc pl-4">
             <li><strong>Starting Baseline:</strong> <span id="baseSourceNote"></span></li>
             <li><strong>Physical Formula:</strong> 1 inch of liquid water (SWE) = <strong>5.2 psf</strong>. Daily added snow SWE = <code class="text-[11px] bg-slate-100 px-1 rounded">Snowfall ÷ SLR</code>, where SLR varies from <strong>9:1</strong> (warm wet Sierra snow) to <strong>12:1</strong> (cold powder).</li>
+            <li><strong>Roof Melt Estimate (Optional Toggle):</strong> Combines Open-Meteo hourly temperature-index melt (<code class="text-[11px] bg-slate-100 px-1 rounded">T &gt; 32°F</code>), Sierra solar radiation melt (<code class="text-[11px] bg-slate-100 px-1 rounded">&gt; 80 W/m²</code> &amp; <code class="text-[11px] bg-slate-100 px-1 rounded">T &gt; 24°F</code>), and modest heated-roof basal melt (pitched only, <code class="text-[11px] bg-slate-100 px-1 rounded">T ≥ 28°F</code>). Scaled down on heavy storm/ROS days (<strong>0.35×</strong>) and cold freeze-thaw days (<strong>0.65×</strong>) to account for pack absorption and eave ice-dam refreeze.</li>
             <li><strong>Photo-Refined Retention Factors:</strong> <strong>Pitched Roof (Comp Shingle)</strong> uses <strong>0.90</strong> snow / <strong>0.75</strong> rain-on-snow (raised from 0.80 / 0.60 after observing the shallower ~4:12–5:12 pitch and zero sliding). <strong>Flat / Ground</strong> baseline keeps <strong>1.00</strong> snow / <strong>0.80</strong> rain-on-snow.</li>
             <li><strong>El Dorado County Design Basis:</strong> Legacy City of SLT / Sierra Hydrotech 1990 baseline is <strong>150 psf</strong> ground snow load (P<sub>g</sub>); estimated flat-roof design load P<sub>f</sub> = 0.7 × 1.0 × 1.0 × 1.0 × 150 = <strong>105 psf</strong>. Starting Jan 1, 2026 (2025 CBC/CRC), El Dorado County uses ASCE 7-22 maps with adjusted load-combination factors.</li>
             <li><strong>Forecast Uncertainty &amp; Sources:</strong> Extended projections beyond 5 days carry significant uncertainty. Automated updates pull live NOHRSC SWE observations, NWS Reno alerts/KTVL climate reports, and Open-Meteo 10-day precipitation forecasts for Meyers (~6,300 ft).</li>
@@ -365,6 +382,7 @@
     // --- State ---
     let APP_DATA = FALLBACK_DATA;
     let scenario = 'pitched'; // Default to photo-refined Pitched Roof (0.90 / 0.75)
+    let includeMelt = true;   // Default to melt-adjusted projection (with no-melt upper bound shown)
     let roofFootprint = 1850;
     let chartInstance = null;
 
@@ -387,10 +405,11 @@
       };
     }
 
-    function computeSeries(mode) {
+    function computeSeries(mode, withMelt = includeMelt) {
       const isFlat = mode === 'flat';
       const snowFactor = isFlat ? 1.00 : 0.90;
       const rainRet = isFlat ? 0.80 : 0.75;
+      const meltKey = isFlat ? 'meltSweFlat' : 'meltSwePitched';
       const { designPf } = getParams();
 
       let cumSwe;
@@ -408,12 +427,17 @@
         const snowSwe = (snow / slr) * snowFactor;
         const rainSwe = rain * rainRet;
         const addedSwe = snowSwe + rainSwe;
-        cumSwe += addedSwe;
+        const potMeltSwe = withMelt ? Math.max(0, Number(d[meltKey] || 0)) : 0;
+        const actualMeltSwe = Math.min(cumSwe + addedSwe, potMeltSwe);
+        cumSwe = Math.max(0, cumSwe + addedSwe - actualMeltSwe);
+
         const addedPsf = addedSwe * PSF_PER_IN_WATER;
+        const meltPsf = actualMeltSwe * PSF_PER_IN_WATER;
+        const netPsf = addedPsf - meltPsf;
         const cumPsf = cumSwe * PSF_PER_IN_WATER;
         const pctPf = (cumPsf / designPf) * 100;
         const totalLbs = Math.round(cumPsf * roofFootprint);
-        return { ...d, snow, rain, slr, addedSwe, addedPsf, cumPsf, pctPf, totalLbs };
+        return { ...d, snow, rain, slr, addedSwe, addedPsf, meltSwe: actualMeltSwe, meltPsf, netPsf, cumPsf, pctPf, totalLbs };
       });
     }
 
@@ -606,15 +630,20 @@
             ? `largest single-day gain on <strong>${escapeHtml(topSpikeDay.label)} (+${topSpikeDay.addedPsf.toFixed(1)} psf)</strong>`
             : `minimal new precipitation expected`);
 
-      // Scenario buttons
+      // Scenario & melt toggle buttons
       document.getElementById('btnPitched').className = (!isFlat ? 'scenario-btn-active' : 'scenario-btn-inactive') +
         ' px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap';
       document.getElementById('btnFlat').className = (isFlat ? 'scenario-btn-active' : 'scenario-btn-inactive') +
         ' px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap';
+      document.getElementById('btnMeltOn').className = (includeMelt ? 'scenario-btn-active' : 'scenario-btn-inactive') +
+        ' px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap';
+      document.getElementById('btnMeltOff').className = (!includeMelt ? 'scenario-btn-active' : 'scenario-btn-inactive') +
+        ' px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap';
 
       // Alert Banner
       const banner = document.getElementById('alertBanner');
-      const scenTitle = isFlat ? 'Flat / Ground Baseline 1.00 / 0.80' : 'Photo-Refined Pitched Roof 0.90 / 0.75';
+      const meltSuffix = includeMelt ? ' · melt-adjusted' : ' · no-melt upper bound';
+      const scenTitle = (isFlat ? 'Flat / Ground Baseline 1.00 / 0.80' : 'Photo-Refined Pitched Roof 0.90 / 0.75') + meltSuffix;
       if (peak.cumPsf >= clearThreshold) {
         banner.className = "rounded-xl border border-rose-300 bg-rose-50 text-rose-950 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm";
         banner.innerHTML = `
@@ -655,15 +684,27 @@
       peakBar.className = `h-full rounded-full transition-all duration-300 ${peakStatus.barCls}`;
       peakBar.style.width = `${Math.min(100, peak.pctPf)}%`;
 
-      // Added load total & labels
-      document.getElementById('addedLoadTotal').textContent = `+${addedTotal.toFixed(1)}`;
+      // Added & melt load totals + labels
+      const totalAdded = series.reduce((s, d) => s + d.addedPsf, 0);
+      const totalMelt = series.reduce((s, d) => s + d.meltPsf, 0);
+      document.getElementById('addedLoadTotal').textContent = `+${totalAdded.toFixed(1)}`;
+      const meltWrap = document.getElementById('meltLoadTotalWrap');
+      if (includeMelt && totalMelt > 0) {
+        document.getElementById('meltLoadTotal').textContent = `-${totalMelt.toFixed(1)}`;
+        meltWrap.classList.remove('hidden');
+      } else {
+        meltWrap.classList.add('hidden');
+      }
       document.getElementById('footprintValue').textContent = `${roofFootprint.toLocaleString()} sq ft`;
-      document.getElementById('chartSubtitle').textContent = isFlat
-        ? 'Showing Ground / Flat Roof conservative baseline (1.00 snow SWE + 0.80 rain-on-snow retention).'
-        : 'Showing photo-refined Pitched Roof comp-shingle scenario (0.90 snow + 0.75 rain-on-snow retention; ~4:12–5:12 pitch, zero sliding).';
-      document.getElementById('tableScenarioTag').textContent = isFlat
+      const meltChartDesc = includeMelt
+        ? ' Includes conservative hourly temperature + solar + basal melt estimate (dashed line shows no-melt upper bound).'
+        : ' Conservative no-melt upper bound (melt estimate disabled).';
+      document.getElementById('chartSubtitle').textContent = (isFlat
+        ? 'Showing Ground / Flat Roof baseline (1.00 snow SWE + 0.80 rain-on-snow retention).'
+        : 'Showing photo-refined Pitched Roof comp-shingle scenario (0.90 snow + 0.75 rain-on-snow retention; ~4:12–5:12 pitch, zero sliding).') + meltChartDesc;
+      document.getElementById('tableScenarioTag').textContent = (isFlat
         ? 'Baseline: Ground / Flat Roof (1.00 / 0.80)'
-        : 'Photo-Refined: Pitched Roof (0.90 / 0.75)';
+        : 'Photo-Refined: Pitched Roof (0.90 / 0.75)') + (includeMelt ? ' · Est. Melt ON' : ' · No-Melt');
 
       // Table
       const tbody = document.getElementById('forecastTableBody');
@@ -673,6 +714,11 @@
         const rosTag = d.ros
           ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-200/80 text-amber-900 ml-1.5">ROS</span>`
           : '';
+        const meltCell = !includeMelt
+          ? '<span class="text-slate-400">Off</span>'
+          : (d.meltPsf > 0.005
+              ? `<span class="text-teal-700 font-semibold">-${d.meltPsf.toFixed(2)} psf</span>`
+              : '<span class="text-slate-400">0.00 psf</span>');
         return `
           <tr class="${rowBg} transition-colors">
             <td class="px-4 py-2.5 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(d.label)}${rosTag}</td>
@@ -681,6 +727,7 @@
             <td class="px-3 py-2.5 text-right tabular-nums text-sky-800 font-medium">${d.snow.toFixed(2)}"</td>
             <td class="px-3 py-2.5 text-right tabular-nums ${d.rain > 0 ? 'text-amber-700 font-bold' : 'text-slate-400'}">${d.rain.toFixed(2)}"</td>
             <td class="px-3 py-2.5 text-right tabular-nums font-medium text-slate-700">+${d.addedPsf.toFixed(2)} psf</td>
+            <td class="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">${meltCell}</td>
             <td class="px-3 py-2.5 text-right tabular-nums font-bold text-slate-900">${d.cumPsf.toFixed(1)} psf</td>
             <td class="px-3 py-2.5 text-right tabular-nums text-slate-600">${d.totalLbs.toLocaleString()}</td>
             <td class="px-4 py-2.5 whitespace-nowrap">
@@ -691,16 +738,18 @@
         `;
       }).join('');
 
-      // Chart
-      renderChart(series);
+      // Chart (include no-melt upper bound for comparison when melt is ON)
+      const noMeltSeries = includeMelt ? computeSeries(scenario, false) : null;
+      renderChart(series, noMeltSeries);
     }
 
-    function renderChart(series) {
+    function renderChart(series, noMeltSeries) {
       const ctx = document.getElementById('snowLoadChart').getContext('2d');
       const labels = series.map(d => d.label);
       const cumData = series.map(d => Number(d.cumPsf.toFixed(1)));
       const snowData = series.map(d => d.snow);
       const { designPf, monitorThreshold, clearThreshold } = getParams();
+      const hasMelt = includeMelt && series.some(d => d.meltSwe > 0.0001);
 
       const monitorLine = series.map(() => monitorThreshold);
       const clearLine = series.map(() => clearThreshold);
@@ -710,86 +759,113 @@
         chartInstance.destroy();
       }
 
+      const datasets = [
+        {
+          type: 'line',
+          label: 'Cumulative Load (psf)',
+          data: cumData,
+          borderColor: scenario === 'flat' ? '#0284c7' : '#059669',
+          backgroundColor: scenario === 'flat' ? 'rgba(2, 132, 199, 0.14)' : 'rgba(5, 150, 105, 0.14)',
+          borderWidth: 3,
+          fill: true,
+          tension: 0.25,
+          pointRadius: series.map(d => d.ros ? 6 : 4),
+          pointBackgroundColor: series.map(d => d.ros ? '#f59e0b' : (scenario === 'flat' ? '#0284c7' : '#059669')),
+          pointBorderColor: '#ffffff',
+          pointBorderWidth: 2,
+          yAxisID: 'yLoad',
+          order: 1
+        }
+      ];
+
+      if (hasMelt && noMeltSeries) {
+        datasets.push({
+          type: 'line',
+          label: 'No-Melt Upper Bound (psf)',
+          data: noMeltSeries.map(d => Number(d.cumPsf.toFixed(1))),
+          borderColor: '#64748b',
+          borderWidth: 1.75,
+          borderDash: [4, 4],
+          pointRadius: 0,
+          fill: false,
+          tension: 0.25,
+          yAxisID: 'yLoad',
+          order: 1
+        });
+      }
+
+      datasets.push(
+        {
+          type: 'line',
+          label: 'Monitor (50 psf)',
+          data: monitorLine,
+          borderColor: '#f59e0b',
+          borderWidth: 1.5,
+          borderDash: [6, 5],
+          pointRadius: 0,
+          fill: false,
+          yAxisID: 'yLoad',
+          order: 2
+        },
+        {
+          type: 'line',
+          label: 'Clear Roof (75 psf)',
+          data: clearLine,
+          borderColor: '#e11d48',
+          borderWidth: 1.5,
+          borderDash: [6, 5],
+          pointRadius: 0,
+          fill: false,
+          yAxisID: 'yLoad',
+          order: 2
+        },
+        {
+          type: 'line',
+          label: 'Est. Design Pf (105 psf)',
+          data: designLine,
+          borderColor: '#0f172a',
+          borderWidth: 1.5,
+          borderDash: [3, 4],
+          pointRadius: 0,
+          fill: false,
+          yAxisID: 'yLoad',
+          order: 2
+        },
+        {
+          type: 'bar',
+          label: 'Daily Snowfall (in)',
+          data: snowData,
+          backgroundColor: 'rgba(148, 163, 184, 0.45)',
+          borderColor: 'rgba(100, 116, 139, 0.6)',
+          borderWidth: 1,
+          borderRadius: 4,
+          yAxisID: 'ySnow',
+          order: 3
+        },
+        {
+          type: 'bar',
+          label: 'Daily Liquid Rain (in)',
+          data: series.map(d => d.rain),
+          backgroundColor: 'rgba(245, 158, 11, 0.72)',
+          borderColor: '#d97706',
+          borderWidth: 1,
+          borderRadius: 4,
+          barPercentage: 0.48,
+          yAxisID: 'yRain',
+          order: 3
+        }
+      );
+
+      const maxLoadForAxis = Math.max(
+        ...cumData,
+        ...(hasMelt && noMeltSeries ? noMeltSeries.map(d => d.cumPsf) : [0]),
+        designPf
+      );
+
       chartInstance = new Chart(ctx, {
         data: {
           labels,
-          datasets: [
-            {
-              type: 'line',
-              label: 'Cumulative Load (psf)',
-              data: cumData,
-              borderColor: scenario === 'flat' ? '#0284c7' : '#059669',
-              backgroundColor: scenario === 'flat' ? 'rgba(2, 132, 199, 0.14)' : 'rgba(5, 150, 105, 0.14)',
-              borderWidth: 3,
-              fill: true,
-              tension: 0.25,
-              pointRadius: series.map(d => d.ros ? 6 : 4),
-              pointBackgroundColor: series.map(d => d.ros ? '#f59e0b' : (scenario === 'flat' ? '#0284c7' : '#059669')),
-              pointBorderColor: '#ffffff',
-              pointBorderWidth: 2,
-              yAxisID: 'yLoad',
-              order: 1
-            },
-            {
-              type: 'line',
-              label: 'Monitor (50 psf)',
-              data: monitorLine,
-              borderColor: '#f59e0b',
-              borderWidth: 1.5,
-              borderDash: [6, 5],
-              pointRadius: 0,
-              fill: false,
-              yAxisID: 'yLoad',
-              order: 2
-            },
-            {
-              type: 'line',
-              label: 'Clear Roof (75 psf)',
-              data: clearLine,
-              borderColor: '#e11d48',
-              borderWidth: 1.5,
-              borderDash: [6, 5],
-              pointRadius: 0,
-              fill: false,
-              yAxisID: 'yLoad',
-              order: 2
-            },
-            {
-              type: 'line',
-              label: 'Est. Design Pf (105 psf)',
-              data: designLine,
-              borderColor: '#0f172a',
-              borderWidth: 1.5,
-              borderDash: [3, 4],
-              pointRadius: 0,
-              fill: false,
-              yAxisID: 'yLoad',
-              order: 2
-            },
-            {
-              type: 'bar',
-              label: 'Daily Snowfall (in)',
-              data: snowData,
-              backgroundColor: 'rgba(148, 163, 184, 0.45)',
-              borderColor: 'rgba(100, 116, 139, 0.6)',
-              borderWidth: 1,
-              borderRadius: 4,
-              yAxisID: 'ySnow',
-              order: 3
-            },
-            {
-              type: 'bar',
-              label: 'Daily Liquid Rain (in)',
-              data: series.map(d => d.rain),
-              backgroundColor: 'rgba(245, 158, 11, 0.72)',
-              borderColor: '#d97706',
-              borderWidth: 1,
-              borderRadius: 4,
-              barPercentage: 0.48,
-              yAxisID: 'yRain',
-              order: 3
-            }
-          ]
+          datasets
         },
         options: {
           responsive: true,
@@ -823,6 +899,10 @@
                   if (item.dataset.label === 'Cumulative Load (psf)') {
                     return ` Cumulative: ${d.cumPsf.toFixed(1)} psf (${d.pctPf.toFixed(1)}% of Pf, ~${d.totalLbs.toLocaleString()} lbs)`;
                   }
+                  if (item.dataset.label === 'No-Melt Upper Bound (psf)' && noMeltSeries) {
+                    const nm = noMeltSeries[item.dataIndex];
+                    return ` No-Melt Bound: ${nm.cumPsf.toFixed(1)} psf (${nm.pctPf.toFixed(1)}% of Pf)`;
+                  }
                   if (item.dataset.label === 'Daily Snowfall (in)') {
                     return ` Snowfall: ${d.snow.toFixed(2)}" (SLR ${d.slr}:1)`;
                   }
@@ -833,10 +913,12 @@
                 },
                 afterBody: (items) => {
                   const d = series[items[0].dataIndex];
-                  return [
-                    ` Daily Added Load: +${d.addedPsf.toFixed(2)} psf`,
-                    ` Temp: ${d.hi}° / ${d.lo}°F  |  Snow Level: ${d.snowLevel}`
-                  ];
+                  const lines = [` Daily Added Load: +${d.addedPsf.toFixed(2)} psf`];
+                  if (includeMelt && d.meltPsf > 0.005) {
+                    lines.push(` Est. Melt: -${d.meltPsf.toFixed(2)} psf`);
+                  }
+                  lines.push(` Temp: ${d.hi}° / ${d.lo}°F  |  Snow Level: ${d.snowLevel}`);
+                  return lines;
                 }
               }
             }
@@ -850,7 +932,7 @@
               type: 'linear',
               position: 'left',
               beginAtZero: true,
-              suggestedMax: Math.max(115, Math.ceil(Math.max(...cumData, designPf) / 10) * 10 + 10),
+              suggestedMax: Math.max(115, Math.ceil(maxLoadForAxis / 10) * 10 + 10),
               title: { display: true, text: 'Cumulative Roof Load (psf)', font: { size: 11, weight: '600' } },
               grid: { color: '#e2e8f0' }
             },
@@ -905,6 +987,14 @@
     });
     document.getElementById('btnFlat').addEventListener('click', () => {
       scenario = 'flat';
+      updateDashboard();
+    });
+    document.getElementById('btnMeltOn').addEventListener('click', () => {
+      includeMelt = true;
+      updateDashboard();
+    });
+    document.getElementById('btnMeltOff').addEventListener('click', () => {
+      includeMelt = false;
       updateDashboard();
     });
     document.getElementById('footprintSlider').addEventListener('input', (e) => {

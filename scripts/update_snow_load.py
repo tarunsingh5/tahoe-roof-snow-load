@@ -68,7 +68,7 @@ OPEN_METEO_URL = (
     f"?latitude={LAT}&longitude={LON}&elevation={ELEV_M}"
     "&past_days=3&forecast_days=11"
     "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,rain_sum,snowfall_sum,weather_code"
-    "&hourly=freezing_level_height,temperature_2m,precipitation,rain,snowfall"
+    "&hourly=freezing_level_height,temperature_2m,precipitation,rain,snowfall,shortwave_radiation"
     "&temperature_unit=fahrenheit&precipitation_unit=inch"
     "&timezone=America%2FLos_Angeles"
 )
@@ -110,17 +110,65 @@ def classify_status(psf: float) -> str:
     return "SAFE"
 
 
+def compute_day_melt_swe(
+    hours: list[dict[str, Any]],
+    hi_f: float,
+    lo_f: float,
+    snow_swe_in: float,
+    rain_in: float,
+    mode: str = "pitched",
+) -> float:
+    """Estimate conservative daily roof snowmelt (in inches of SWE).
+
+    Combines:
+    - Sensible temperature-index melt (T > 32 F)
+    - Solar radiation melt (shortwave > 80 W/m^2 and T > 24 F)
+    - Heated-roof basal / attic melt (pitched only, T >= 28 F)
+    Applies conservative scaling on heavy storm/ROS days (avoids double-counting
+    pack absorption) and chilly freeze-thaw days (cold-eave icicle refreeze).
+    """
+    is_pitched = mode == "pitched"
+    k_t = 0.06 if is_pitched else 0.04
+    k_sw = 0.000028 if is_pitched else 0.000018
+    basal_hr = (0.025 / 24.0) if is_pitched else 0.0
+
+    m_temp = 0.0
+    m_solar = 0.0
+    m_basal = 0.0
+    for h in hours:
+        t = h.get("temp_f")
+        if t is None:
+            continue
+        sw = float(h.get("sw") or 0.0)
+        if t > 32.0:
+            m_temp += k_t * (t - 32.0) / 24.0
+        if sw > 80.0 and t > 24.0:
+            temp_scale = min(1.0, max(0.0, (t - 24.0) / 8.0))
+            m_solar += k_sw * sw * temp_scale
+        if t >= 28.0:
+            m_basal += basal_hr
+
+    total = m_temp + m_solar + m_basal
+    if rain_in >= 0.25 or snow_swe_in >= 0.40:
+        total *= 0.35
+    elif lo_f < 20.0 and hi_f < 35.0:
+        total *= 0.65
+    return round(max(0.0, total), 4)
+
+
 def compute_series(
     forecast_days: list[dict[str, Any]],
     base_swe_flat: float,
     mode: str,
     footprint_sqft: int = DEFAULT_FOOTPRINT,
     base_psf_override: float | None = None,
+    include_melt: bool = True,
 ) -> list[dict[str, Any]]:
     if mode not in SCENARIOS:
         raise ValueError(f"Unknown scenario mode: {mode}")
     snow_factor = SCENARIOS[mode]["snow"]
     rain_ret = SCENARIOS[mode]["rain"]
+    melt_key = "meltSweFlat" if mode == "flat" else "meltSwePitched"
 
     if base_psf_override is not None:
         cum_swe = base_psf_override / PSF_PER_IN_WATER
@@ -135,8 +183,13 @@ def compute_series(
         snow_swe = (snow / slr) * snow_factor
         rain_swe = rain * rain_ret
         added_swe = snow_swe + rain_swe
-        cum_swe += added_swe
+        pot_melt_swe = max(0.0, float(d.get(melt_key, 0.0) or 0.0)) if include_melt else 0.0
+        actual_melt_swe = min(cum_swe + added_swe, pot_melt_swe)
+        cum_swe = max(0.0, cum_swe + added_swe - actual_melt_swe)
+
         added_psf = added_swe * PSF_PER_IN_WATER
+        melt_psf = actual_melt_swe * PSF_PER_IN_WATER
+        net_psf = added_psf - melt_psf
         cum_psf = cum_swe * PSF_PER_IN_WATER
         pct_pf = (cum_psf / DESIGN_PF) * 100.0
         total_lbs = round(cum_psf * footprint_sqft)
@@ -145,6 +198,9 @@ def compute_series(
                 **d,
                 "addedSwe": round(added_swe, 4),
                 "addedPsf": round(added_psf, 4),
+                "meltSwe": round(actual_melt_swe, 4),
+                "meltPsf": round(melt_psf, 4),
+                "netPsf": round(net_psf, 4),
                 "cumPsf": round(cum_psf, 4),
                 "pctPf": round(pct_pf, 4),
                 "totalLbs": total_lbs,
@@ -173,9 +229,12 @@ def build_summary(
         "peak_rain_label": peak_rain_day["label"] if (peak_rain_day and float(peak_rain_day["rain"]) > 0) else None,
     }
     for mode in ("pitched", "flat"):
-        series = compute_series(forecast_days, base_swe_flat, mode, footprint_sqft, base_psf_override)
+        series = compute_series(forecast_days, base_swe_flat, mode, footprint_sqft, base_psf_override, include_melt=True)
+        no_melt_series = compute_series(forecast_days, base_swe_flat, mode, footprint_sqft, base_psf_override, include_melt=False)
         curr = series[0]
         peak = max(series, key=lambda x: x["cumPsf"])
+        peak_no_melt = max(no_melt_series, key=lambda x: x["cumPsf"])
+        total_melt_psf = round(sum(x["meltPsf"] for x in series), 1)
         summary[mode] = {
             "current_psf": round(curr["cumPsf"], 1),
             "current_pct_pf": round(curr["pctPf"], 1),
@@ -187,6 +246,9 @@ def build_summary(
             "peak_status": peak["status"],
             "peak_label": peak["label"],
             "peak_date": peak["date"],
+            "peak_psf_no_melt": round(peak_no_melt["cumPsf"], 1),
+            "peak_status_no_melt": peak_no_melt["status"],
+            "total_melt_psf": total_melt_psf,
         }
     return summary
 
@@ -469,6 +531,7 @@ def fetch_open_meteo(
     h_rain: list[float] = hourly.get("rain", [])
     h_freeze: list[float] = hourly.get("freezing_level_height", [])
     h_temp_f: list[float] = hourly.get("temperature_2m", [])
+    h_sw: list[float] = hourly.get("shortwave_radiation", [])
 
     # Organize hourly records by date & keep full hourly list for post-reset accumulation
     hourly_by_date: dict[str, list[dict[str, Any]]] = {}
@@ -479,6 +542,7 @@ def fetch_open_meteo(
         r_in = float(h_rain[idx] or 0.0)
         f_raw = h_freeze[idx]
         t_f = float(h_temp_f[idx]) if (idx < len(h_temp_f) and h_temp_f[idx] is not None) else None
+        sw_val = float(h_sw[idx] or 0.0) if idx < len(h_sw) else 0.0
         rec = {
             "time": dt_local,
             "date": dt_local.strftime("%Y-%m-%d"),
@@ -488,6 +552,7 @@ def fetch_open_meteo(
             "snow_swe": max(0.0, p_in - r_in),
             "freeze_ft": _to_feet(float(f_raw), freeze_unit) if f_raw is not None else None,
             "temp_f": t_f,
+            "sw": sw_val,
         }
         hourly_by_date.setdefault(rec["date"], []).append(rec)
         all_hourly.append(rec)
@@ -511,11 +576,12 @@ def fetch_open_meteo(
         day_hours = hourly_by_date.get(date_str, [])
         if date_str == today_str:
             # Exclude hours already elapsed today so we don't double-count morning FLFC1 SWE
-            rem_hours = [h for h in day_hours if h["hour"] >= now_pacific.hour]
-            precip_sum = sum(h["precip"] for h in rem_hours)
-            rain_sum = sum(h["rain"] for h in rem_hours)
-            active_hours = [h for h in rem_hours if h["precip"] > 0.005]
+            target_hours = [h for h in day_hours if h["hour"] >= now_pacific.hour]
+            precip_sum = sum(h["precip"] for h in target_hours)
+            rain_sum = sum(h["rain"] for h in target_hours)
+            active_hours = [h for h in target_hours if h["precip"] > 0.005]
         else:
+            target_hours = day_hours
             precip_sum = float(daily["precipitation_sum"][idx] or 0.0)
             rain_sum = float(daily["rain_sum"][idx] or 0.0)
             active_hours = [h for h in day_hours if h["precip"] > 0.005]
@@ -524,6 +590,8 @@ def fetch_open_meteo(
         slr = _choose_slr(float(hi_f), rain_sum)
         snow_in = round(snow_swe_in * slr, 2)
         rain_in = round(rain_sum, 2)
+        melt_pitched = compute_day_melt_swe(target_hours, float(hi_f), float(lo_f), snow_swe_in, rain_sum, "pitched")
+        melt_flat = compute_day_melt_swe(target_hours, float(hi_f), float(lo_f), snow_swe_in, rain_sum, "flat")
 
         if active_hours:
             f_levels = [max(0, round((h["freeze_ft"] - 1000.0) / 100.0) * 100) for h in active_hours if h["freeze_ft"] is not None]
@@ -549,6 +617,8 @@ def fetch_open_meteo(
                 "snow": snow_in,
                 "rain": rain_in,
                 "slr": slr,
+                "meltSwePitched": melt_pitched,
+                "meltSweFlat": melt_flat,
                 "snowLevel": snow_level,
                 "cond": cond,
                 "ros": ros,
@@ -996,12 +1066,23 @@ def compute_effective_baseline(
     age_hours = (now_pacific - reset_dt).total_seconds() / 3600.0
 
     if age_hours <= 72.0:
-        post_swe = sum(
-            h["snow_swe"] + h["rain"] * 0.80
-            for h in all_hourly
-            if reset_dt < h["time"] <= now_pacific
-        )
-        method_desc = "accumulating post-clearing Open-Meteo hourly precip"
+        running_swe = reset_load_psf / PSF_PER_IN_WATER
+        post_hours = sorted((h for h in all_hourly if reset_dt < h["time"] <= now_pacific), key=lambda x: x["time"])
+        for h in post_hours:
+            added_h = h["snow_swe"] + h["rain"] * 0.80
+            t_f = h.get("temp_f")
+            sw_val = float(h.get("sw") or 0.0)
+            melt_h = 0.0
+            if t_f is not None:
+                if t_f > 32.0:
+                    melt_h += 0.04 * (t_f - 32.0) / 24.0
+                if sw_val > 80.0 and t_f > 24.0:
+                    melt_h += 0.000018 * sw_val * min(1.0, max(0.0, (t_f - 24.0) / 8.0))
+                if h["rain"] >= 0.02 or h["snow_swe"] >= 0.05:
+                    melt_h *= 0.35
+            running_swe = max(0.0, running_swe + added_h - melt_h)
+        post_swe = running_swe - (reset_load_psf / PSF_PER_IN_WATER)
+        method_desc = "accumulating post-clearing Open-Meteo hourly precip net of est. melt"
     else:
         ref_swe = state.get("reset_baseline_station_swe")
         if ref_swe is not None:
@@ -1011,9 +1092,9 @@ def compute_effective_baseline(
             post_swe = 0.0
             method_desc = "reset baseline active (awaiting station delta)"
 
-    base_swe_flat = (reset_load_psf / PSF_PER_IN_WATER) + post_swe
+    base_swe_flat = max(0.0, (reset_load_psf / PSF_PER_IN_WATER) + post_swe)
     reset_label = reset_dt.strftime("%b %-d, %Y at %-I:%M %p %Z")
-    note = f"Baseline reset to {reset_load_psf:.1f} psf after roof clearing on {reset_label}; {method_desc} (+{post_swe:.2f}\" SWE)."
+    note = f"Baseline reset to {reset_load_psf:.1f} psf after roof clearing on {reset_label}; {method_desc} ({post_swe:+.2f}\" SWE)."
     return round(base_swe_flat, 3), note, {
         "last_reset_at": reset_dt.isoformat(timespec="seconds"),
         "reset_load_psf": round(reset_load_psf, 1),
@@ -1038,6 +1119,13 @@ def render_email(data: dict[str, Any], dashboard_url: str) -> tuple[str, str, st
     date_short = datetime.fromisoformat(data["updated_at"]).astimezone(PACIFIC_TZ).strftime("%b %-d, %Y")
     subject = f"{EMAIL_SUBJECT_PREFIX} — {date_short}: {pitched['current_psf']:.1f} psf ({pitched['current_status']})"
 
+    p_melt_note = ""
+    if pitched.get("total_melt_psf", 0) > 0:
+        p_melt_note = f" (no-melt upper bound: {pitched['peak_psf_no_melt']:.1f} psf; -{pitched['total_melt_psf']:.1f} psf est. melt)"
+    f_melt_note = ""
+    if flat.get("total_melt_psf", 0) > 0:
+        f_melt_note = f" (no-melt upper bound: {flat['peak_psf_no_melt']:.1f} psf; -{flat['total_melt_psf']:.1f} psf est. melt)"
+
     ros_days = [d for d in forecast_days if d.get("ros")]
     ros_line = (
         ", ".join(f"{d['label']} ({d['rain']:.2f}\" rain / {d['snow']:.1f}\" snow)" for d in ros_days[:4])
@@ -1061,11 +1149,11 @@ def render_email(data: dict[str, Any], dashboard_url: str) -> tuple[str, str, st
         f"  Ground / Flat (1.00 / 0.80): {flat['current_psf']:.1f} psf "
         f"({flat['current_pct_pf']:.1f}% of 105 psf est. Pf, ~{flat['current_lbs']:,} lbs) — {flat['current_status']}\n\n"
         + (f"{adjustments_text}\n\n" if adjustments_text else "")
-        + f"PEAK 10-DAY PROJECTION\n"
+        + f"PEAK 10-DAY PROJECTION (melt-adjusted)\n"
         f"  Pitched Peak: {pitched['peak_psf']:.1f} psf on {pitched['peak_label']} "
-        f"({pitched['peak_pct_pf']:.1f}% of Pf, ~{pitched['peak_lbs']:,} lbs) — {pitched['peak_status']}\n"
+        f"({pitched['peak_pct_pf']:.1f}% of Pf, ~{pitched['peak_lbs']:,} lbs) — {pitched['peak_status']}{p_melt_note}\n"
         f"  Flat Peak:    {flat['peak_psf']:.1f} psf on {flat['peak_label']} "
-        f"({flat['peak_pct_pf']:.1f}% of Pf, ~{flat['peak_lbs']:,} lbs) — {flat['peak_status']}\n"
+        f"({flat['peak_pct_pf']:.1f}% of Pf, ~{flat['peak_lbs']:,} lbs) — {flat['peak_status']}{f_melt_note}\n"
         f"  10-Day Totals: {summary['total_snow_in']:.1f}\" snow + {summary['total_rain_in']:.2f}\" liquid rain ({summary['ros_days']} ROS days)\n"
         f"  Rain-on-Snow Dates: {ros_line}\n\n"
         f"ALERTS & ICE-DAM WATCH\n"
@@ -1082,6 +1170,17 @@ def render_email(data: dict[str, Any], dashboard_url: str) -> tuple[str, str, st
     if adjustments_text:
         adj_items = "".join(f"<li style='margin:3px 0;'>{e(line)}</li>" for line in adjustment_lines)
         adj_html = f"<div style='background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;padding:10px 14px;margin:14px 0;font-size:13px;color:#1e1b4b;'><ul style='margin:0;padding-left:18px;'>{adj_items}</ul></div>"
+
+    p_html_melt = (
+        f"<br><span style='color:#0f766e;font-size:10.5px;'>No-melt: {pitched['peak_psf_no_melt']:.1f} psf (−{pitched['total_melt_psf']:.1f} psf melt)</span>"
+        if pitched.get("total_melt_psf", 0) > 0
+        else ""
+    )
+    f_html_melt = (
+        f"<br><span style='color:#0f766e;font-size:10.5px;'>No-melt: {flat['peak_psf_no_melt']:.1f} psf (−{flat['total_melt_psf']:.1f} psf melt)</span>"
+        if flat.get("total_melt_psf", 0) > 0
+        else ""
+    )
 
     html_body = f"""<!DOCTYPE html>
 <html>
@@ -1106,13 +1205,13 @@ def render_email(data: dict[str, Any], dashboard_url: str) -> tuple[str, str, st
           <tr>
             <td style="padding:8px 10px;border:1px solid #e2e8f0;"><strong>Pitched Roof</strong> (0.90 / 0.75)</td>
             <td style="padding:8px 10px;border:1px solid #e2e8f0;text-align:right;"><strong>{pitched['current_psf']:.1f} psf</strong><br><span style="color:#64748b;font-size:11px;">{pitched['current_pct_pf']:.1f}% P<sub>f</sub> · ~{pitched['current_lbs']:,} lbs</span></td>
-            <td style="padding:8px 10px;border:1px solid #e2e8f0;text-align:right;"><strong>{pitched['peak_psf']:.1f} psf</strong><br><span style="color:#64748b;font-size:11px;">{e(pitched['peak_label'])} · ~{pitched['peak_lbs']:,} lbs</span></td>
+            <td style="padding:8px 10px;border:1px solid #e2e8f0;text-align:right;"><strong>{pitched['peak_psf']:.1f} psf</strong><br><span style="color:#64748b;font-size:11px;">{e(pitched['peak_label'])} · ~{pitched['peak_lbs']:,} lbs</span>{p_html_melt}</td>
             <td style="padding:8px 10px;border:1px solid #e2e8f0;font-weight:700;color:{status_color};">{e(pitched['peak_status'])}</td>
           </tr>
           <tr style="background:#f8fafc;">
             <td style="padding:8px 10px;border:1px solid #e2e8f0;"><strong>Ground / Flat</strong> (1.00 / 0.80)</td>
             <td style="padding:8px 10px;border:1px solid #e2e8f0;text-align:right;"><strong>{flat['current_psf']:.1f} psf</strong><br><span style="color:#64748b;font-size:11px;">{flat['current_pct_pf']:.1f}% P<sub>f</sub> · ~{flat['current_lbs']:,} lbs</span></td>
-            <td style="padding:8px 10px;border:1px solid #e2e8f0;text-align:right;"><strong>{flat['peak_psf']:.1f} psf</strong><br><span style="color:#64748b;font-size:11px;">{e(flat['peak_label'])} · ~{flat['peak_lbs']:,} lbs</span></td>
+            <td style="padding:8px 10px;border:1px solid #e2e8f0;text-align:right;"><strong>{flat['peak_psf']:.1f} psf</strong><br><span style="color:#64748b;font-size:11px;">{e(flat['peak_label'])} · ~{flat['peak_lbs']:,} lbs</span>{f_html_melt}</td>
             <td style="padding:8px 10px;border:1px solid #e2e8f0;font-weight:700;">{e(flat['peak_status'])}</td>
           </tr>
         </tbody>

@@ -85,6 +85,49 @@ class TestSnowLoadPhysicsAndBaseline(unittest.TestCase):
         self.assertEqual(usl.classify_status(75.0), "CLEAR ROOF")
         self.assertEqual(usl.classify_status(110.0), "CLEAR ROOF")
 
+    def test_melt_model_warm_sunny_vs_cold_storm(self) -> None:
+        # Warm sunny clear day (~38/27 F, 500 W/m^2 midday sun)
+        warm_sunny = [
+            {"temp_f": 27.0 + (11.0 if 10 <= h <= 16 else 0.0), "sw": 480.0 if 10 <= h <= 15 else 0.0}
+            for h in range(24)
+        ]
+        m_pitched_warm = usl.compute_day_melt_swe(warm_sunny, 38.0, 27.0, 0.0, 0.0, "pitched")
+        m_flat_warm = usl.compute_day_melt_swe(warm_sunny, 38.0, 27.0, 0.0, 0.0, "flat")
+        self.assertGreater(m_pitched_warm * 5.2, 0.5)
+        self.assertLess(m_pitched_warm * 5.2, 1.4)
+        self.assertGreater(m_pitched_warm, m_flat_warm)
+
+        # Cold overcast storm day (26/11 F, heavy snow)
+        cold_storm = [{"temp_f": 20.0 + (6.0 if 11 <= h <= 15 else 0.0), "sw": 90.0 if 11 <= h <= 14 else 0.0} for h in range(24)]
+        m_cold = usl.compute_day_melt_swe(cold_storm, 26.0, 11.0, 1.5, 0.0, "pitched")
+        self.assertLess(m_cold * 5.2, 0.05)
+
+        # Bright sunny afternoon topping out at 32 F should still produce modest dripping
+        sunny_32 = [{"temp_f": 32.0 if 12 <= h <= 15 else 15.0, "sw": 500.0 if 10 <= h <= 15 else 0.0} for h in range(24)]
+        m_drip = usl.compute_day_melt_swe(sunny_32, 32.0, 1.0, 0.0, 0.0, "pitched")
+        self.assertGreater(m_drip * 5.2, 0.05)
+
+    def test_compute_series_never_melts_below_zero(self) -> None:
+        days = [
+            {"date": "2026-12-23", "label": "Wed 12/23", "snow": 0.0, "rain": 0.0, "slr": 10, "meltSwePitched": 5.0, "meltSweFlat": 5.0},
+        ]
+        series = usl.compute_series(days, 0.5, "pitched", include_melt=True)
+        self.assertEqual(series[0]["cumPsf"], 0.0)
+        self.assertAlmostEqual(series[0]["meltSwe"], 0.45, places=4)
+
+    def test_include_melt_toggle_matches_upper_bound(self) -> None:
+        days = [
+            {"date": "2026-12-23", "label": "Wed 12/23", "snow": 0.0, "rain": 0.0, "slr": 10, "meltSwePitched": 0.15, "meltSweFlat": 0.10},
+            {"date": "2026-12-24", "label": "Thu 12/24", "snow": 10.0, "rain": 0.0, "slr": 10, "meltSwePitched": 0.05, "meltSweFlat": 0.03},
+        ]
+        s_melt = usl.compute_series(days, 1.0, "pitched", include_melt=True)
+        s_nomelt = usl.compute_series(days, 1.0, "pitched", include_melt=False)
+        self.assertTrue(all(d["meltPsf"] == 0.0 for d in s_nomelt))
+        self.assertGreater(s_nomelt[-1]["cumPsf"], s_melt[-1]["cumPsf"])
+        summary = usl.build_summary(days, 1.0)
+        self.assertGreaterEqual(summary["pitched"]["peak_psf_no_melt"], summary["pitched"]["peak_psf"])
+        self.assertGreater(summary["pitched"]["total_melt_psf"], 0.0)
+
 
 class TestSeasonalGate(unittest.TestCase):
     def test_active_season_nov_through_apr(self) -> None:

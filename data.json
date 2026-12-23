@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T14:37:15-08:00",
-  "updated_display": "Wed, Dec 23, 2026 (2:37 PM PST)",
+  "updated_at": "2026-12-23T14:44:13-08:00",
+  "updated_display": "Wed, Dec 23, 2026 (2:44 PM PST)",
   "property": {
     "title": "Meyers / South Lake Tahoe Home",
     "subtitle": "Meyers / South Lake Tahoe, CA 96150 \u00b7 2,286 sq ft, 2-story, built 2004, ~4:12\u20135:12 comp shingle",
@@ -106,6 +106,8 @@
       "snow": 0.0,
       "rain": 0.0,
       "slr": 10,
+      "meltSwePitched": 0.0189,
+      "meltSweFlat": 0.0108,
       "snowLevel": "Dry",
       "cond": "Dry (rem. day)",
       "ros": false
@@ -118,6 +120,8 @@
       "snow": 0.0,
       "rain": 0.0,
       "slr": 9,
+      "meltSwePitched": 0.1521,
+      "meltSweFlat": 0.0879,
       "snowLevel": "Dry",
       "cond": "Overcast",
       "ros": false
@@ -130,6 +134,8 @@
       "snow": 4.89,
       "rain": 0.01,
       "slr": 10,
+      "meltSwePitched": 0.0269,
+      "meltSweFlat": 0.0155,
       "snowLevel": "3,100\u20134,500",
       "cond": "Moderate snow",
       "ros": false
@@ -142,6 +148,8 @@
       "snow": 10.17,
       "rain": 0.68,
       "slr": 9,
+      "meltSwePitched": 0.01,
+      "meltSweFlat": 0.0042,
       "snowLevel": "3,200\u20135,900",
       "cond": "Heavy wet snow + mix",
       "ros": true
@@ -154,6 +162,8 @@
       "snow": 0.0,
       "rain": 0.0,
       "slr": 9,
+      "meltSwePitched": 0.1403,
+      "meltSweFlat": 0.0863,
       "snowLevel": "Dry",
       "cond": "Foggy",
       "ros": false
@@ -166,6 +176,8 @@
       "snow": 0.0,
       "rain": 0.0,
       "slr": 9,
+      "meltSwePitched": 0.1433,
+      "meltSweFlat": 0.0877,
       "snowLevel": "Dry",
       "cond": "Overcast",
       "ros": false
@@ -178,6 +190,8 @@
       "snow": 5.31,
       "rain": 0.2,
       "slr": 9,
+      "meltSwePitched": 0.0157,
+      "meltSweFlat": 0.0068,
       "snowLevel": "3,600\u20135,300",
       "cond": "Rain-on-snow / mix",
       "ros": true
@@ -190,6 +204,8 @@
       "snow": 4.75,
       "rain": 3.61,
       "slr": 9,
+      "meltSwePitched": 0.0662,
+      "meltSweFlat": 0.0383,
       "snowLevel": "4,800\u20137,000",
       "cond": "Rain-on-snow / mix",
       "ros": true
@@ -202,6 +218,8 @@
       "snow": 31.27,
       "rain": 0.0,
       "slr": 11,
+      "meltSwePitched": 0.014,
+      "meltSweFlat": 0.0038,
       "snowLevel": "3,800\u20135,100",
       "cond": "Heavy snow",
       "ros": false
@@ -214,6 +232,8 @@
       "snow": 16.41,
       "rain": 0.0,
       "slr": 11,
+      "meltSwePitched": 0.0012,
+      "meltSweFlat": 0.0008,
       "snowLevel": "2,600\u20133,700",
       "cond": "Heavy snow",
       "ros": false
@@ -226,6 +246,8 @@
       "snow": 0.0,
       "rain": 0.0,
       "slr": 11,
+      "meltSwePitched": 0.026,
+      "meltSweFlat": 0.0149,
       "snowLevel": "Dry",
       "cond": "Overcast",
       "ros": false
@@ -263,28 +285,34 @@
     "peak_rain_in": 3.61,
     "peak_rain_label": "Wed 12/30",
     "pitched": {
-      "current_psf": 4.7,
-      "current_pct_pf": 4.5,
-      "current_lbs": 8658,
+      "current_psf": 4.6,
+      "current_pct_pf": 4.4,
+      "current_lbs": 8476,
       "current_status": "SAFE",
-      "peak_psf": 55.3,
-      "peak_pct_pf": 52.7,
-      "peak_lbs": 102349,
+      "peak_psf": 52.3,
+      "peak_pct_pf": 49.8,
+      "peak_lbs": 96687,
       "peak_status": "MONITOR",
       "peak_label": "Fri 1/1",
-      "peak_date": "2027-01-01"
+      "peak_date": "2027-01-01",
+      "peak_psf_no_melt": 55.3,
+      "peak_status_no_melt": "MONITOR",
+      "total_melt_psf": 3.2
     },
     "flat": {
-      "current_psf": 5.2,
-      "current_pct_pf": 5.0,
-      "current_lbs": 9620,
+      "current_psf": 5.1,
+      "current_pct_pf": 4.9,
+      "current_lbs": 9516,
       "current_status": "SAFE",
-      "peak_psf": 60.7,
-      "peak_pct_pf": 57.8,
-      "peak_lbs": 112278,
+      "peak_psf": 58.9,
+      "peak_pct_pf": 56.1,
+      "peak_lbs": 108987,
       "peak_status": "MONITOR",
       "peak_label": "Fri 1/1",
-      "peak_date": "2027-01-01"
+      "peak_date": "2027-01-01",
+      "peak_psf_no_melt": 60.7,
+      "peak_status_no_melt": "MONITOR",
+      "total_melt_psf": 1.9
     }
   }
 }
