@@ -1,0 +1,94 @@
+name: Update Tahoe Roof Snow Load
+
+on:
+  schedule:
+    - cron: '0 15 * * *' # 8:00 AM PDT (UTC-7)
+    - cron: '0 16 * * *' # 8:00 AM PST (UTC-8)
+  workflow_dispatch:
+    inputs:
+      skip_email:
+        description: 'Update data.json without sending an email'
+        required: false
+        type: boolean
+        default: false
+      force_season:
+        description: 'Bypass May 1 – Oct 31 off-season gate'
+        required: false
+        type: boolean
+        default: false
+      reset_at:
+        description: 'Manual snow-removal reset timestamp (e.g. 2026-12-27 14:00)'
+        required: false
+        type: string
+        default: ''
+      reset_load_psf:
+        description: 'Remaining load in psf after clearing (default 0.0)'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tahoe-roof-snow-load-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Guard for 8 AM Pacific & run updater
+        env:
+          TZ: America/Los_Angeles
+          GMAIL_CLIENT_ID: ${{ secrets.GMAIL_CLIENT_ID }}
+          GMAIL_CLIENT_SECRET: ${{ secrets.GMAIL_CLIENT_SECRET }}
+          GMAIL_REFRESH_TOKEN: ${{ secrets.GMAIL_REFRESH_TOKEN }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          REPORT_TO_EMAIL: ${{ secrets.REPORT_TO_EMAIL }}
+          DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          INPUT_SKIP_EMAIL: ${{ inputs.skip_email }}
+          INPUT_FORCE_SEASON: ${{ inputs.force_season }}
+          INPUT_RESET_AT: ${{ inputs.reset_at }}
+          INPUT_RESET_LOAD_PSF: ${{ inputs.reset_load_psf }}
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date +%H)" != "08" ]; then
+            echo "Skipping non-8AM Pacific DST run (current local hour: $(date +%H))"
+            exit 0
+          fi
+
+          pip install -r requirements.txt
+
+          ARGS=()
+          if [ "$INPUT_SKIP_EMAIL" = "true" ]; then
+            ARGS+=(--skip-email)
+          fi
+          if [ "$INPUT_FORCE_SEASON" = "true" ]; then
+            ARGS+=(--force-season)
+          fi
+          if [ -n "$INPUT_RESET_AT" ]; then
+            ARGS+=(--reset-at "$INPUT_RESET_AT")
+          fi
+          if [ -n "$INPUT_RESET_LOAD_PSF" ]; then
+            ARGS+=(--reset-load-psf "$INPUT_RESET_LOAD_PSF")
+          fi
+
+          python scripts/update_snow_load.py "${ARGS[@]}"
+
+      - name: Commit updated data.json and state.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.json state.json
+          git diff --cached --quiet || (git commit -m "chore: daily snow load update $(date -u +%F)" && git push)

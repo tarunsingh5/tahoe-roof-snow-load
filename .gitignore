@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+client_secret*.json
+token.json
+*.jpg
+*.jpeg
+*.png
+*.heic
+.DS_Store

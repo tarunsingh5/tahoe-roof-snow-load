@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""Unit tests for Tahoe Roof Snow Load calculations, parsers, seasonal gate, and privacy sanitization."""
+
+from __future__ import annotations
+
+import base64
+from datetime import datetime
+import json
+from pathlib import Path
+import sys
+import unittest
+from zoneinfo import ZoneInfo
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+
+import update_snow_load as usl  # noqa: E402
+
+PACIFIC_TZ = ZoneInfo("America/Los_Angeles")
+
+
+class TestSnowLoadPhysicsAndBaseline(unittest.TestCase):
+    def setUp(self) -> None:
+        self.data = json.loads((REPO_ROOT / "data.json").read_text(encoding="utf-8"))
+
+    def test_dec23_baseline_summary_exact_match(self) -> None:
+        summary = usl.build_summary(
+            self.data["forecast_days"],
+            self.data["base_swe_flat"],
+            self.data["property"]["default_footprint_sqft"],
+        )
+        # Pitched (0.90 / 0.75)
+        self.assertEqual(summary["pitched"]["current_psf"], 5.6)
+        self.assertEqual(summary["pitched"]["current_pct_pf"], 5.3)
+        self.assertEqual(summary["pitched"]["current_lbs"], 10390)
+        self.assertEqual(summary["pitched"]["current_status"], "SAFE")
+        self.assertEqual(summary["pitched"]["peak_psf"], 47.8)
+        self.assertEqual(summary["pitched"]["peak_pct_pf"], 45.6)
+        self.assertEqual(summary["pitched"]["peak_lbs"], 88503)
+        self.assertEqual(summary["pitched"]["peak_status"], "SAFE")
+        self.assertEqual(summary["pitched"]["peak_label"], "Sat 1/2")
+
+        # Flat / Ground (1.00 / 0.80)
+        self.assertEqual(summary["flat"]["current_psf"], 6.2)
+        self.assertEqual(summary["flat"]["current_pct_pf"], 5.9)
+        self.assertEqual(summary["flat"]["current_lbs"], 11544)
+        self.assertEqual(summary["flat"]["current_status"], "SAFE")
+        self.assertEqual(summary["flat"]["peak_psf"], 52.8)
+        self.assertEqual(summary["flat"]["peak_pct_pf"], 50.3)
+        self.assertEqual(summary["flat"]["peak_lbs"], 97631)
+        self.assertEqual(summary["flat"]["peak_status"], "MONITOR")
+        self.assertEqual(summary["flat"]["peak_label"], "Sat 1/2")
+
+        # Storm totals
+        self.assertEqual(summary["total_snow_in"], 66.72)
+        self.assertEqual(summary["total_rain_in"], 2.2)
+        self.assertEqual(summary["ros_days"], 4)
+
+        # Stored summary matches computed summary
+        self.assertEqual(self.data["summary"], summary)
+
+    def test_status_thresholds(self) -> None:
+        self.assertEqual(usl.classify_status(0.0), "SAFE")
+        self.assertEqual(usl.classify_status(49.9), "SAFE")
+        self.assertEqual(usl.classify_status(50.0), "MONITOR")
+        self.assertEqual(usl.classify_status(74.9), "MONITOR")
+        self.assertEqual(usl.classify_status(75.0), "CLEAR ROOF")
+        self.assertEqual(usl.classify_status(110.0), "CLEAR ROOF")
+
+
+class TestSeasonalGate(unittest.TestCase):
+    def test_active_season_nov_through_apr(self) -> None:
+        for month in (11, 12, 1, 2, 3, 4):
+            dt = datetime(2026, month, 15, 8, 0, tzinfo=PACIFIC_TZ)
+            run, _ = usl.should_run_for_season(dt, [{"snow": 0.0}])
+            self.assertTrue(run, f"Expected active season for month {month}")
+
+    def test_off_season_skips_dry(self) -> None:
+        for month in (5, 6, 7, 8, 9, 10):
+            dt = datetime(2026, month, 15, 8, 0, tzinfo=PACIFIC_TZ)
+            run, _ = usl.should_run_for_season(dt, [{"snow": 0.2}, {"snow": 0.3}])
+            self.assertFalse(run, f"Expected off-season skip for month {month}")
+
+    def test_off_season_runs_for_snowstorm(self) -> None:
+        dt = datetime(2026, 6, 10, 8, 0, tzinfo=PACIFIC_TZ)
+        run, reason = usl.should_run_for_season(dt, [{"snow": 0.5}, {"snow": 1.2}])
+        self.assertTrue(run)
+        self.assertIn("override", reason.lower())
+
+    def test_force_season_overrides_off_season(self) -> None:
+        dt = datetime(2026, 8, 1, 8, 0, tzinfo=PACIFIC_TZ)
+        run, _ = usl.should_run_for_season(dt, [{"snow": 0.0}], force_season=True)
+        self.assertTrue(run)
+
+
+class TestReplyParser(unittest.TestCase):
+    def test_full_clear_with_date_and_time(self) -> None:
+        email_dt = datetime(2026, 12, 27, 16, 15, tzinfo=PACIFIC_TZ)
+        body = "Roof cleared Dec 27 at 2 PM.\n\nOn Sun, Dec 27, 2026 wrote:\n> old report"
+        parsed = usl.parse_reset_command(body, email_dt)
+        self.assertIsNotNone(parsed)
+        assert parsed is not None
+        self.assertEqual(parsed["reset_load_psf"], 0.0)
+        self.assertTrue(parsed["reset_at"].startswith("2026-12-27T14:00:00"))
+
+    def test_partial_clear_with_psf(self) -> None:
+        email_dt = datetime(2026, 12, 28, 9, 0, tzinfo=PACIFIC_TZ)
+        body = "Crew did a partial snow removal yesterday at 3:30 PM, down to 12.5 psf remaining."
+        parsed = usl.parse_reset_command(body, email_dt)
+        self.assertIsNotNone(parsed)
+        assert parsed is not None
+        self.assertEqual(parsed["reset_load_psf"], 12.5)
+        self.assertTrue(parsed["reset_at"].startswith("2026-12-27T15:30:00"))
+
+    def test_ignores_unrelated_reply_and_quoted_footer(self) -> None:
+        email_dt = datetime(2026, 12, 24, 9, 0, tzinfo=PACIFIC_TZ)
+        body = (
+            "Thanks, looks good!\n"
+            "Reply to this email with a roof photo to refine depth, or reply with the date/time snow removal occurred.\n"
+            "> Tahoe Roof Snow Load Report\n"
+            "> roof cleared Dec 1"
+        )
+        self.assertIsNone(usl.parse_reset_command(body, email_dt))
+
+
+class TestWeatherParsers(unittest.TestCase):
+    def test_nohrsc_html_parser(self) -> None:
+        sample = """
+        <table>
+          <tr><td class="desc" title="(38.93410 N, -120.05460 W)"><a href="#">FLFC1</a></td><td>2026-12-23 06</td><td>1.000</td><td>6260</td><td class="desc">FALLEN LEAF LAKE</td></tr>
+          <tr><td class="desc"><a href="#">THOC1</a></td><td>2026-12-23 06</td><td>2.300</td><td>6791</td><td class="desc">TAHOE CITY CROSS</td></tr>
+          <tr><td class="desc"><a href="#">HGNC1</a></td><td>2026-12-23 06</td><td>3.200</td><td>7792</td><td class="desc">HAGAN'S MEADOW SNOTEL</td></tr>
+          <tr><td class="desc"><a href="#">HVNC1</a></td><td>2026-12-23 06</td><td>5.600</td><td>8573</td><td class="desc">HEAVENLY VALLEY SNOTEL</td></tr>
+          <tr><td class="desc"><a href="#">ECOC1</a></td><td>2026-12-23 06</td><td>8.300</td><td>7651</td><td class="desc">ECHO PEAK</td></tr>
+        </table>
+        """
+        stations, ts = usl.parse_nohrsc_html(sample)
+        self.assertEqual(len(stations), 5)
+        self.assertEqual(ts, "2026-12-23 06")
+        self.assertEqual(stations[0]["id"], "FLFC1")
+        self.assertEqual(stations[0]["swe"], 1.0)
+        self.assertEqual(stations[0]["elev"], "6,260 ft")
+        self.assertTrue(stations[0]["highlight"])
+
+    def test_ktvl_cli_parser(self) -> None:
+        sample = """<pre>
+...THE SOUTH LAKE TAHOE CA CLIMATE SUMMARY FOR DECEMBER 22 2026...
+TEMPERATURE (F)
+ YESTERDAY
+  MAXIMUM         27    110 PM
+  MINIMUM         -2    444 AM
+PRECIPITATION (IN)
+  YESTERDAY        0.37
+  HIGHEST GUST SPEED  51
+</pre>"""
+        parsed = usl.parse_ktvl_cli_text(sample)
+        self.assertEqual(parsed["date"], "2026-12-22")
+        self.assertEqual(parsed["precip_in"], 0.37)
+        self.assertEqual(parsed["max_temp_f"], 27)
+        self.assertEqual(parsed["min_temp_f"], -2)
+        self.assertEqual(parsed["peak_gust_mph"], 51)
+
+
+class TestSanitizationAudit(unittest.TestCase):
+    def test_no_sensitive_strings_in_repo(self) -> None:
+        # Base64-encoded forbidden tokens so this test file itself contains no literal PII
+        forbidden_b64 = [
+            "MTA3NQ==",                 # street number
+            "bW9oYXdr",                 # street name
+            "aG9waQ==",                 # cross street
+            "MDM0ODI1MDIxMDAw",         # APN
+            "dGFydW40NQ==",             # personal email prefix
+            "YmFzaW5hbmRiZXlvbmQ=",     # vendor domain/name
+            "c2FyYWggZ2FsbGFnaGVy",     # vendor contact name
+            "cmVkZmlu",                 # listing reference
+        ]
+        forbidden = [base64.b64decode(x).decode("utf-8").lower() for x in forbidden_b64]
+
+        offenders: list[str] = []
+        for path in REPO_ROOT.rglob("*"):
+            if not path.is_file():
+                continue
+            if ".git" in path.parts or "__pycache__" in path.parts:
+                continue
+            try:
+                content = path.read_text(encoding="utf-8").lower()
+            except UnicodeDecodeError:
+                continue
+            for token in forbidden:
+                if token in content:
+                    offenders.append(f"{path.relative_to(REPO_ROOT)} contains forbidden token")
+        self.assertEqual(offenders, [], f"Sanitization audit failed: {offenders}")
+
+
+if __name__ == "__main__":
+    unittest.main()
