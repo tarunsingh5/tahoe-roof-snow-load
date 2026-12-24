@@ -53,8 +53,17 @@
             Meyers / South Lake Tahoe Home — Roof Snow Load Projection
           </h1>
           <p class="text-sm text-slate-400 mt-0.5">
-            <span id="propertySubtitle">Meyers / South Lake Tahoe, CA 96150 · 2,286 sq ft, 2-story, built 2004, ~4:12–5:12 comp shingle</span> · Updated <span id="updatedTimestamp">Wed, Dec 23, 2026 (Midday PST)</span>
+            <span id="propertySubtitle">Meyers / South Lake Tahoe, CA 96150 · 2,286 sq ft, 2-story, built 2004, ~4:12–5:12 comp shingle</span>
           </p>
+          <div class="mt-2.5 flex flex-wrap items-center gap-2">
+            <span id="forecastUpdatedBadge" title="Auto-refreshes hourly Nov–Apr"
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-slate-800/90 text-slate-200 border border-slate-700 tabular-nums">
+              <span id="forecastFreshDot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+              <span class="text-slate-400 font-semibold uppercase tracking-wide text-[10px]">Forecast Last Updated</span>
+              <strong id="updatedTimestamp" class="text-white font-semibold">Wed, Dec 23, 2026 (Midday PST)</strong>
+              <span id="updatedRelative" class="text-slate-400"></span>
+            </span>
+          </div>
         </div>
 
         <!-- Scenario & Melt Toggles -->
@@ -381,6 +390,7 @@
 
     // --- State ---
     let APP_DATA = FALLBACK_DATA;
+    let usingFallbackData = true;
     let scenario = 'pitched'; // Default to photo-refined Pitched Roof (0.90 / 0.75)
     let includeMelt = true;   // Default to melt-adjusted projection (with no-melt upper bound shown)
     let roofFootprint = 1850;
@@ -464,6 +474,51 @@
       };
     }
 
+    function formatRelativeAge(isoStr) {
+      const ts = Date.parse(isoStr || '');
+      if (Number.isNaN(ts)) {
+        return { text: '', ageMs: null };
+      }
+      const diffMs = Math.max(0, Date.now() - ts);
+      const mins = Math.floor(diffMs / 60000);
+      if (mins < 1) {
+        return { text: '(just now)', ageMs: diffMs };
+      }
+      if (mins < 60) {
+        return { text: `(${mins}m ago)`, ageMs: diffMs };
+      }
+      if (mins < 1440) {
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        return { text: m === 0 ? `(${h}h ago)` : `(${h}h ${m}m ago)`, ageMs: diffMs };
+      }
+      const d = Math.floor(mins / 1440);
+      const h = Math.floor((mins % 1440) / 60);
+      return { text: h === 0 ? `(${d}d ago)` : `(${d}d ${h}h ago)`, ageMs: diffMs };
+    }
+
+    function renderUpdatedTimestamp() {
+      const displayText = APP_DATA.updated_display || APP_DATA.updated_at || "Unknown";
+      const { text, ageMs } = formatRelativeAge(APP_DATA.updated_at);
+      document.getElementById('updatedTimestamp').textContent = displayText;
+      document.getElementById('updatedRelative').textContent = usingFallbackData ? '(offline fallback)' : text;
+
+      const dot = document.getElementById('forecastFreshDot');
+      let dotColor = 'bg-rose-400';
+      if (usingFallbackData) {
+        dotColor = 'bg-amber-400';
+      } else if (ageMs !== null && ageMs < 2 * 3600 * 1000) {
+        dotColor = 'bg-emerald-400';
+      } else if (ageMs !== null && ageMs < 6 * 3600 * 1000) {
+        dotColor = 'bg-amber-400';
+      }
+      dot.className = `w-2 h-2 rounded-full ${dotColor} shrink-0`;
+
+      const badge = document.getElementById('forecastUpdatedBadge');
+      const isoNote = APP_DATA.updated_at ? `Last updated: ${APP_DATA.updated_at} · ` : '';
+      badge.title = `${isoNote}Auto-refreshes hourly Nov–Apr`;
+    }
+
     function renderMeta() {
       const p = APP_DATA.property || {};
       const titleText = p.title || "Meyers / South Lake Tahoe Home";
@@ -472,7 +527,7 @@
       document.getElementById('propertySubtitle').textContent = p.subtitle || "";
       document.getElementById('elevChip').textContent = p.elevation_label || "Meyers · ~6,300 ft";
       document.getElementById('countyChip').textContent = p.county_label || "El Dorado County, CA";
-      document.getElementById('updatedTimestamp').textContent = APP_DATA.updated_display || APP_DATA.updated_at || "";
+      renderUpdatedTimestamp();
 
       const photo = APP_DATA.photo_baseline || {};
       const headerChip = document.getElementById('headerPhotoChip');
@@ -970,6 +1025,7 @@
         const json = await res.json();
         if (json && Array.isArray(json.forecast_days) && json.forecast_days.length > 0) {
           APP_DATA = json;
+          usingFallbackData = false;
           if (json.property && json.property.default_footprint_sqft) {
             roofFootprint = Number(json.property.default_footprint_sqft);
             document.getElementById('footprintSlider').value = String(roofFootprint);
@@ -982,6 +1038,7 @@
       renderMeta();
       renderStations();
       updateDashboard();
+      setInterval(renderUpdatedTimestamp, 60000);
     }
 
     // --- Event Listeners ---
