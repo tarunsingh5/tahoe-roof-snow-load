@@ -56,13 +56,19 @@
             <span id="propertySubtitle">Meyers / South Lake Tahoe, CA 96150 · 2,286 sq ft, 2-story, built 2004, ~4:12–5:12 comp shingle</span>
           </p>
           <div class="mt-2.5 flex flex-wrap items-center gap-2">
-            <span id="forecastUpdatedBadge" title="Auto-refreshes hourly Nov–Apr"
+            <span id="forecastUpdatedBadge" title="Auto-refreshes live in browser &amp; via GitHub Actions"
               class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-slate-800/90 text-slate-200 border border-slate-700 tabular-nums">
               <span id="forecastFreshDot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+              <span id="forecastSourceTag" class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30 text-[10px] font-bold uppercase tracking-wide">Snapshot</span>
               <span class="text-slate-400 font-semibold uppercase tracking-wide text-[10px]">Forecast Last Updated</span>
               <strong id="updatedTimestamp" class="text-white font-semibold">Wed, Dec 23, 2026 (Midday PST)</strong>
               <span id="updatedRelative" class="text-slate-400"></span>
             </span>
+            <button id="btnRefreshLive" type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait">
+              <span id="refreshIcon" aria-hidden="true">↻</span>
+              <span id="refreshLabel">Refresh</span>
+            </button>
           </div>
         </div>
 
@@ -323,6 +329,8 @@
 
   <script>
     const PSF_PER_IN_WATER = 5.2;
+    const OPEN_METEO_LIVE_URL = 'https://api.open-meteo.com/v1/forecast?latitude=38.855&longitude=-120.014&elevation=1920&forecast_days=11&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,rain_sum,snowfall_sum,weather_code&hourly=freezing_level_height,temperature_2m,precipitation,rain,snowfall,shortwave_radiation&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=America%2FLos_Angeles';
+    const NWS_ALERTS_LIVE_URL = 'https://api.weather.gov/alerts/active?point=38.855,-120.014';
 
     // Embedded Dec 23, 2026 baseline fallback in case ./data.json cannot be fetched (e.g., local file:// view)
     const FALLBACK_DATA = {
@@ -391,6 +399,9 @@
     // --- State ---
     let APP_DATA = FALLBACK_DATA;
     let usingFallbackData = true;
+    let dataSourceMode = 'fallback'; // 'fallback' | 'snapshot' | 'live'
+    let snapshotUpdatedDisplay = '';
+    let isRefreshingLive = false;
     let scenario = 'pitched'; // Default to photo-refined Pitched Roof (0.90 / 0.75)
     let includeMelt = true;   // Default to melt-adjusted projection (with no-melt upper bound shown)
     let roofFootprint = 1850;
@@ -497,11 +508,434 @@
       return { text: h === 0 ? `(${d}d ago)` : `(${d}d ${h}h ago)`, ageMs: diffMs };
     }
 
+    function getPacificNowParts(date = new Date()) {
+      const fmt = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Los_Angeles',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        hour12: false
+      });
+      const parts = {};
+      for (const p of fmt.formatToParts(date)) {
+        if (p.type !== 'literal') parts[p.type] = p.value;
+      }
+      const rawHour = Number(parts.hour);
+      const hour = rawHour === 24 ? 0 : rawHour;
+      return {
+        todayStr: `${parts.year}-${parts.month}-${parts.day}`,
+        hour
+      };
+    }
+
+    function formatPacificDisplay(date = new Date()) {
+      const fmt = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Los_Angeles',
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZoneName: 'short'
+      });
+      const parts = {};
+      for (const p of fmt.formatToParts(date)) {
+        if (p.type !== 'literal') parts[p.type] = p.value;
+      }
+      return `${parts.weekday}, ${parts.month} ${parts.day}, ${parts.year} (${parts.hour}:${parts.minute} ${parts.dayPeriod} ${parts.timeZoneName})`;
+    }
+
+    function toFeet(val, unit) {
+      if (val === null || val === undefined || Number.isNaN(Number(val))) return null;
+      const u = String(unit || 'm').trim().toLowerCase();
+      if (u === 'ft' || u === 'feet' || u === 'foot') return Number(val);
+      return Number(val) * 3.28084;
+    }
+
+    function chooseSlr(hiF, rainIn) {
+      if (rainIn >= 0.05 || hiF >= 36.0) return 9;
+      if (hiF >= 32.0) return 10;
+      if (hiF >= 26.0) return 11;
+      return 12;
+    }
+
+    function computeDayMeltSwe(hours, hiF, loF, snowSweIn, rainIn, mode = 'pitched') {
+      const isPitched = mode === 'pitched';
+      const kT = isPitched ? 0.06 : 0.04;
+      const kSw = isPitched ? 0.000028 : 0.000018;
+      const basalHr = isPitched ? (0.025 / 24.0) : 0.0;
+
+      let mTemp = 0.0;
+      let mSolar = 0.0;
+      let mBasal = 0.0;
+      for (const h of hours) {
+        const t = h.tempF;
+        if (t === null || t === undefined || Number.isNaN(t)) continue;
+        const sw = Number(h.sw || 0);
+        if (t > 32.0) mTemp += kT * (t - 32.0) / 24.0;
+        if (sw > 80.0 && t > 24.0) {
+          const tempScale = Math.min(1.0, Math.max(0.0, (t - 24.0) / 8.0));
+          mSolar += kSw * sw * tempScale;
+        }
+        if (t >= 28.0) mBasal += basalHr;
+      }
+
+      let total = mTemp + mSolar + mBasal;
+      if (rainIn >= 0.25 || snowSweIn >= 0.40) {
+        total *= 0.35;
+      } else if (loF < 20.0 && hiF < 35.0) {
+        total *= 0.65;
+      }
+      return Number(Math.max(0, total).toFixed(4));
+    }
+
+    function wmoConditionLabel(code, snowIn, rainIn, ros) {
+      if (ros && snowIn >= 8.0) return 'Heavy wet snow + mix';
+      if (ros) return 'Rain-on-snow / mix';
+      if (snowIn >= 10.0) return 'Heavy snow';
+      if (snowIn >= 4.0) return 'Moderate snow';
+      if (snowIn >= 0.5) return 'Light snow';
+      if (rainIn >= 0.1) return 'Rain / wet mix';
+      const mapping = {
+        0: 'Clear',
+        1: 'Mostly sunny',
+        2: 'Partly cloudy',
+        3: 'Overcast',
+        45: 'Foggy',
+        48: 'Freezing fog',
+        51: 'Light drizzle',
+        53: 'Drizzle',
+        61: 'Light rain',
+        63: 'Rain',
+        65: 'Heavy rain',
+        71: 'Light snow',
+        73: 'Snow',
+        75: 'Heavy snow',
+        77: 'Snow grains',
+        85: 'Snow showers',
+        86: 'Heavy snow showers'
+      };
+      return mapping[Number(code)] || 'Variable clouds';
+    }
+
+    function formatDayLabel(dateStr) {
+      const dt = new Date(`${dateStr}T12:00:00Z`);
+      const wday = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short' }).format(dt);
+      const parts = dateStr.split('-').map(Number);
+      return `${wday} ${parts[1]}/${parts[2]}`;
+    }
+
+    function parseOpenMeteoLive(data, existingSnowpack = true, nowDate = new Date()) {
+      const daily = data && data.daily;
+      const hourly = data && data.hourly;
+      if (!daily || !Array.isArray(daily.time) || !hourly || !Array.isArray(hourly.time)) {
+        return null;
+      }
+      const freezeUnit = String((data.hourly_units && data.hourly_units.freezing_level_height) || 'm');
+      const hTimes = hourly.time;
+      const hPrecip = hourly.precipitation || [];
+      const hRain = hourly.rain || [];
+      const hFreeze = hourly.freezing_level_height || [];
+      const hTempF = hourly.temperature_2m || [];
+      const hSw = hourly.shortwave_radiation || [];
+
+      const hourlyByDate = {};
+      for (let i = 0; i < hTimes.length; i++) {
+        const tStr = String(hTimes[i] || '');
+        const dateStr = tStr.slice(0, 10);
+        const hour = Number(tStr.slice(11, 13));
+        const pIn = Number(hPrecip[i] || 0);
+        const rIn = Number(hRain[i] || 0);
+        const fRaw = hFreeze[i];
+        const tF = (i < hTempF.length && hTempF[i] !== null && hTempF[i] !== undefined) ? Number(hTempF[i]) : null;
+        const swVal = i < hSw.length ? Number(hSw[i] || 0) : 0;
+        if (!hourlyByDate[dateStr]) hourlyByDate[dateStr] = [];
+        hourlyByDate[dateStr].push({
+          date: dateStr,
+          hour,
+          precip: pIn,
+          rain: rIn,
+          snowSwe: Math.max(0, pIn - rIn),
+          freezeFt: fRaw !== null && fRaw !== undefined ? toFeet(fRaw, freezeUnit) : null,
+          tempF: tF,
+          sw: swVal
+        });
+      }
+
+      const { todayStr, hour: currentHour } = getPacificNowParts(nowDate);
+      const dTimes = daily.time;
+      const dMax = daily.temperature_2m_max || [];
+      const dMin = daily.temperature_2m_min || [];
+      const dPrecip = daily.precipitation_sum || [];
+      const dRain = daily.rain_sum || [];
+      const dCodes = daily.weather_code || [];
+
+      const forecastDays = [];
+      for (let i = 0; i < dTimes.length; i++) {
+        const dateStr = String(dTimes[i]);
+        if (dateStr < todayStr) continue;
+        if (forecastDays.length >= 11) break;
+
+        const hiF = Math.round(Number(dMax[i] ?? 32));
+        const loF = Math.round(Number(dMin[i] ?? 20));
+        const wcode = dCodes[i];
+        const dayHours = hourlyByDate[dateStr] || [];
+
+        let targetHours;
+        let precipSum;
+        let rainSum;
+        if (dateStr === todayStr) {
+          targetHours = dayHours.filter(h => h.hour >= currentHour);
+          precipSum = targetHours.reduce((s, h) => s + h.precip, 0);
+          rainSum = targetHours.reduce((s, h) => s + h.rain, 0);
+        } else {
+          targetHours = dayHours;
+          precipSum = Number(dPrecip[i] || 0);
+          rainSum = Number(dRain[i] || 0);
+        }
+        const activeHours = targetHours.filter(h => h.precip > 0.005);
+
+        const snowSweIn = Math.max(0, precipSum - rainSum);
+        const slr = chooseSlr(hiF, rainSum);
+        const snowIn = Number((snowSweIn * slr).toFixed(2));
+        const rainIn = Number(rainSum.toFixed(2));
+        const meltSwePitched = computeDayMeltSwe(targetHours, hiF, loF, snowSweIn, rainSum, 'pitched');
+        const meltSweFlat = computeDayMeltSwe(targetHours, hiF, loF, snowSweIn, rainSum, 'flat');
+
+        let snowLevel = 'Dry';
+        if (activeHours.length > 0) {
+          const fLevels = activeHours
+            .filter(h => h.freezeFt !== null)
+            .map(h => Math.max(0, Math.round((h.freezeFt - 1000) / 100) * 100));
+          if (fLevels.length > 0) {
+            const mn = Math.min(...fLevels);
+            const mx = Math.max(...fLevels);
+            snowLevel = (mx - mn < 300) ? `~${mn.toLocaleString()} ft` : `${mn.toLocaleString()}–${mx.toLocaleString()}`;
+          } else {
+            snowLevel = '~6,000 ft';
+          }
+        }
+
+        const ros = (rainIn >= 0.05) && (snowIn > 0 || existingSnowpack || forecastDays.length > 0);
+        let cond = wmoConditionLabel(wcode, snowIn, rainIn, ros);
+        if (dateStr === todayStr && currentHour > 0) {
+          cond = (snowIn > 0 || rainIn > 0) ? `${cond} (rem. day)` : 'Dry (rem. day)';
+        }
+
+        forecastDays.push({
+          date: dateStr,
+          label: formatDayLabel(dateStr),
+          hi: hiF,
+          lo: loF,
+          snow: snowIn,
+          rain: rainIn,
+          slr,
+          meltSwePitched,
+          meltSweFlat,
+          snowLevel,
+          cond,
+          ros
+        });
+      }
+
+      return forecastDays.length > 0 ? forecastDays : null;
+    }
+
+    function formatAlertWindow(onset, ends) {
+      if (!onset && !ends) return 'Active';
+      try {
+        const fmt = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'America/Los_Angeles',
+          weekday: 'short',
+          hour: 'numeric',
+          hour12: true
+        });
+        const fmtOne = (iso) => {
+          if (!iso) return '';
+          const d = new Date(iso);
+          if (Number.isNaN(d.getTime())) return '';
+          const parts = {};
+          for (const p of fmt.formatToParts(d)) {
+            if (p.type !== 'literal') parts[p.type] = p.value;
+          }
+          return `${parts.weekday} ${parts.hour} ${parts.dayPeriod}`;
+        };
+        const oStr = fmtOne(onset);
+        const eStr = fmtOne(ends);
+        if (oStr && eStr) return `${oStr} – ${eStr}`;
+        return oStr || eStr || 'Active';
+      } catch {
+        return 'Active';
+      }
+    }
+
+    function parseNwsAlertsLive(data) {
+      const features = Array.isArray(data && data.features) ? data.features : [];
+      const alerts = features.map(f => {
+        const props = (f && f.properties) || {};
+        const event = String(props.event || 'Weather Alert').trim();
+        const headline = String(props.headline || event).trim();
+        const onset = props.onset || props.effective || null;
+        const ends = props.ends || props.expires || null;
+        const desc = String(props.description || '').trim();
+        const firstPara = (desc.split('\n\n')[0] || '')
+          .split(/\r?\n/)
+          .map(s => s.trim())
+          .filter(Boolean)
+          .join(' ');
+        const summary = firstPara.length > 260 ? `${firstPara.slice(0, 260)}…` : firstPara;
+        return {
+          event,
+          headline,
+          onset,
+          ends,
+          window: formatAlertWindow(onset, ends),
+          summary
+        };
+      });
+
+      let weatherWatch;
+      if (alerts.length > 0) {
+        const top = alerts[0];
+        const combinedSummary = alerts.length > 1
+          ? `${top.summary} Also active: ${alerts.slice(1, 3).map(a => a.event).join(', ')}.`
+          : (top.summary || top.headline);
+        weatherWatch = {
+          active: true,
+          title: top.event,
+          badge: top.window,
+          summary: combinedSummary
+        };
+      } else {
+        weatherWatch = {
+          active: false,
+          title: 'NWS Alerts',
+          badge: 'None Active',
+          summary: 'No active NWS Reno winter storm watches, warnings, or advisories for Meyers (~6,300 ft).'
+        };
+      }
+      return { alerts, weatherWatch };
+    }
+
+    async function loadSnapshotData() {
+      const res = await fetch(`./data.json?v=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      if (json && Array.isArray(json.forecast_days) && json.forecast_days.length > 0) {
+        APP_DATA = json;
+        usingFallbackData = false;
+        dataSourceMode = 'snapshot';
+        snapshotUpdatedDisplay = json.updated_display || json.updated_at || '';
+        if (json.property && json.property.default_footprint_sqft) {
+          roofFootprint = Number(json.property.default_footprint_sqft);
+          document.getElementById('footprintSlider').value = String(roofFootprint);
+        }
+        return true;
+      }
+      return false;
+    }
+
+    async function refreshLiveForecast(reloadSnapshot = false) {
+      if (isRefreshingLive) return;
+      isRefreshingLive = true;
+
+      const btn = document.getElementById('btnRefreshLive');
+      const label = document.getElementById('refreshLabel');
+      const icon = document.getElementById('refreshIcon');
+      if (btn) btn.disabled = true;
+      if (label) label.textContent = 'Refreshing…';
+      if (icon) icon.classList.add('animate-spin', 'inline-block');
+
+      try {
+        if (reloadSnapshot) {
+          try {
+            await loadSnapshotData();
+            renderStations();
+          } catch (err) {
+            console.warn('Snapshot reload skipped:', err);
+          }
+        }
+
+        const [omRes, nwsRes] = await Promise.allSettled([
+          fetch(OPEN_METEO_LIVE_URL, { cache: 'no-store' }).then(r => {
+            if (!r.ok) throw new Error(`Open-Meteo HTTP ${r.status}`);
+            return r.json();
+          }),
+          fetch(NWS_ALERTS_LIVE_URL, {
+            cache: 'no-store',
+            headers: { Accept: 'application/geo+json' }
+          }).then(r => {
+            if (!r.ok) throw new Error(`NWS HTTP ${r.status}`);
+            return r.json();
+          })
+        ]);
+
+        const now = new Date();
+        let updatedAny = false;
+
+        if (omRes.status === 'fulfilled') {
+          const existingSnowpack = Number(APP_DATA.base_swe_flat || 0) > 0.05;
+          const liveDays = parseOpenMeteoLive(omRes.value, existingSnowpack, now);
+          if (liveDays) {
+            APP_DATA = {
+              ...APP_DATA,
+              forecast_days: liveDays,
+              updated_at: now.toISOString(),
+              updated_display: formatPacificDisplay(now)
+            };
+            usingFallbackData = false;
+            dataSourceMode = 'live';
+            updatedAny = true;
+          }
+        } else {
+          console.warn('Live Open-Meteo fetch failed, keeping snapshot:', omRes.reason);
+        }
+
+        if (nwsRes.status === 'fulfilled') {
+          const { alerts, weatherWatch } = parseNwsAlertsLive(nwsRes.value);
+          APP_DATA = {
+            ...APP_DATA,
+            alerts,
+            weather_watch: weatherWatch
+          };
+          updatedAny = true;
+        } else {
+          console.warn('Live NWS alerts fetch failed, keeping snapshot:', nwsRes.reason);
+        }
+
+        if (updatedAny || reloadSnapshot) {
+          renderMeta();
+          updateDashboard();
+        }
+      } finally {
+        isRefreshingLive = false;
+        if (btn) btn.disabled = false;
+        if (label) label.textContent = 'Refresh';
+        if (icon) icon.classList.remove('animate-spin', 'inline-block');
+      }
+    }
+
     function renderUpdatedTimestamp() {
       const displayText = APP_DATA.updated_display || APP_DATA.updated_at || "Unknown";
       const { text, ageMs } = formatRelativeAge(APP_DATA.updated_at);
       document.getElementById('updatedTimestamp').textContent = displayText;
       document.getElementById('updatedRelative').textContent = usingFallbackData ? '(offline fallback)' : text;
+
+      const sourceTag = document.getElementById('forecastSourceTag');
+      if (sourceTag) {
+        if (dataSourceMode === 'live') {
+          sourceTag.textContent = 'Live';
+          sourceTag.className = 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-bold uppercase tracking-wide';
+        } else if (dataSourceMode === 'snapshot') {
+          sourceTag.textContent = 'Snapshot';
+          sourceTag.className = 'px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30 text-[10px] font-bold uppercase tracking-wide';
+        } else {
+          sourceTag.textContent = 'Fallback';
+          sourceTag.className = 'px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30 text-[10px] font-bold uppercase tracking-wide';
+        }
+      }
 
       const dot = document.getElementById('forecastFreshDot');
       let dotColor = 'bg-rose-400';
@@ -515,8 +949,13 @@
       dot.className = `w-2 h-2 rounded-full ${dotColor} shrink-0`;
 
       const badge = document.getElementById('forecastUpdatedBadge');
-      const isoNote = APP_DATA.updated_at ? `Last updated: ${APP_DATA.updated_at} · ` : '';
-      badge.title = `${isoNote}Auto-refreshes hourly Nov–Apr`;
+      if (dataSourceMode === 'live') {
+        const snapNote = snapshotUpdatedDisplay ? ` · Sensor baseline (data.json): ${snapshotUpdatedDisplay}` : '';
+        badge.title = `Live Open-Meteo & NWS Reno forecast fetched at ${displayText}${snapNote}`;
+      } else {
+        const isoNote = APP_DATA.updated_at ? `Snapshot: ${APP_DATA.updated_at} · ` : '';
+        badge.title = `${isoNote}Scheduled GitHub Actions refresh & daily 8 AM Pacific email`;
+      }
     }
 
     function renderMeta() {
@@ -1018,19 +1457,7 @@
 
     async function initDashboard() {
       try {
-        const res = await fetch(`./data.json?v=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        const json = await res.json();
-        if (json && Array.isArray(json.forecast_days) && json.forecast_days.length > 0) {
-          APP_DATA = json;
-          usingFallbackData = false;
-          if (json.property && json.property.default_footprint_sqft) {
-            roofFootprint = Number(json.property.default_footprint_sqft);
-            document.getElementById('footprintSlider').value = String(roofFootprint);
-          }
-        }
+        await loadSnapshotData();
       } catch (err) {
         console.warn('Using embedded fallback data.json baseline:', err);
       }
@@ -1039,6 +1466,9 @@
       renderStations();
       updateDashboard();
       setInterval(renderUpdatedTimestamp, 60000);
+
+      // Automatically refresh live Open-Meteo + NWS Reno forecast on every page load
+      await refreshLiveForecast(false);
     }
 
     // --- Event Listeners ---
@@ -1061,6 +1491,9 @@
     document.getElementById('footprintSlider').addEventListener('input', (e) => {
       roofFootprint = Number(e.target.value);
       updateDashboard();
+    });
+    document.getElementById('btnRefreshLive').addEventListener('click', () => {
+      refreshLiveForecast(true);
     });
 
     // Init
