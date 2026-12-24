@@ -7,10 +7,10 @@
   "last_processed_imap_uid": 907829,
   "last_email_sent_date": "2026-12-23",
   "latest_photo_observation": {
-    "badge": "Wed, Dec 23 \u00b7 2:50 PM PST",
-    "header_chip": "Photo-Refined (2:50 PM PST)",
-    "ice_badge": "Right-Eave Icicles",
-    "ice_summary": "2:50 PM comparison vs. 11:43 AM shows direct afternoon sun cleared nearly all left-eave icicles with active dripping, while shaded upper right-eave icicles grew to ~8\u201316\" (heaviest near rear-right corner) and ~4\u201310\" along the front porch edge. Watch the shaded right eave after Dec 24\u201326 storms.",
+    "badge": "Thu, Dec 24 \u00b7 10:14 AM PST",
+    "header_chip": "Photo-Refined (10:14 AM PST)",
+    "ice_badge": "Right-Eave Icicles (10\u201320\")",
+    "ice_summary": "10:14 AM Dec 24 photos show shaded upper right-eave icicles thickened overnight to ~10\u201320\" (heaviest near rear-right corner), ~4\u201310\" along the front porch edge, and ~4\u201310\" reformed on the sunny left eave after overnight freeze. Re-check after tonight's snow and Sat Dec 26 rain-on-snow.",
     "bullets": [
       {
         "label": "Roof geometry:",
@@ -18,15 +18,15 @@
       },
       {
         "label": "Snow coverage & depth:",
-        "text": "100% continuous ~6\u201310\" settled snow blanket across both slopes and porch roof with zero bare shingles and no asymmetrical wind drifting."
+        "text": "100% continuous ~4\u20138\" settled snow blanket across both slopes and porch roof with zero bare shingles and zero sliding (neighbor's green ribbed metal roof shed ~80% of its lower slope)."
       },
       {
-        "label": "Sun vs. shade melt behavior:",
-        "text": "Direct afternoon sun cleared almost all 6\u201318\" left-eave icicles with visible ground dripping, while the afternoon-shaded right slope held steady with zero sliding."
+        "label": "Sun vs. shade behavior:",
+        "text": "Morning sun warming the driveway and left slope; shaded upper-right slope remains cold with uniform snow and no visible melt channels."
       },
       {
         "label": "Icicles / ice-dam watch:",
-        "text": "Focus shifted to the shaded upper right eave, where icicles grew to ~8\u201316\" (heaviest near rear-right corner), plus ~4\u201310\" along the front porch edge. Re-check after Dec 24\u201326 storms."
+        "text": "Shaded upper right-eave icicles thickened overnight to ~10\u201320\" (heaviest near rear-right corner), plus ~4\u201310\" along the front porch edge and ~4\u201310\" reformed on the left eave. Watch closely through Dec 24\u201326 storms."
       }
     ]
   },
