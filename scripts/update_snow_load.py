@@ -46,10 +46,11 @@ DESIGN_PF = 105.0
 MONITOR_THRESHOLD = 40.0
 CLEAR_THRESHOLD = 55.0
 DEFAULT_FOOTPRINT = 1850
+RAIN_MELT_COEFF = 0.007  # in SWE per in rain per deg F above 32 F (USACE advective rain melt)
 
 SCENARIOS: dict[str, dict[str, float]] = {
-    "pitched": {"snow": 0.90, "rain": 0.75},
-    "flat": {"snow": 1.00, "rain": 0.80},
+    "pitched": {"snow": 0.90, "rain": 0.75, "sponge_cap": 0.35},
+    "flat": {"snow": 1.00, "rain": 0.80, "sponge_cap": 0.45},
 }
 
 DEFAULT_STATIONS_META: list[dict[str, Any]] = [
@@ -124,8 +125,11 @@ def compute_day_melt_swe(
     - Sensible temperature-index melt (T > 32 F)
     - Solar radiation melt (shortwave > 80 W/m^2 and T > 24 F)
     - Heated-roof basal / attic melt (pitched only, T >= 28 F)
+    - Warm-rain advective contact melt (0.007 in SWE / in rain / deg F > 32 F)
     Applies conservative scaling on heavy storm/ROS days (avoids double-counting
     pack absorption) and chilly freeze-thaw days (cold-eave icicle refreeze).
+    Warm-rain advective melt is added after scaling because liquid contact melt
+    is not blocked by cloud cover.
     """
     is_pitched = mode == "pitched"
     k_t = 0.06 if is_pitched else 0.04
@@ -135,13 +139,17 @@ def compute_day_melt_swe(
     m_temp = 0.0
     m_solar = 0.0
     m_basal = 0.0
+    m_rain = 0.0
     for h in hours:
         t = h.get("temp_f")
         if t is None:
             continue
         sw = float(h.get("sw") or 0.0)
+        h_rain = float(h.get("rain") or 0.0)
         if t > 32.0:
             m_temp += k_t * (t - 32.0) / 24.0
+            if h_rain > 0.0:
+                m_rain += RAIN_MELT_COEFF * h_rain * (t - 32.0)
         if sw > 80.0 and t > 24.0:
             temp_scale = min(1.0, max(0.0, (t - 24.0) / 8.0))
             m_solar += k_sw * sw * temp_scale
@@ -153,6 +161,7 @@ def compute_day_melt_swe(
         total *= 0.35
     elif lo_f < 20.0 and hi_f < 35.0:
         total *= 0.65
+    total += m_rain
     return round(max(0.0, total), 4)
 
 
@@ -168,25 +177,50 @@ def compute_series(
         raise ValueError(f"Unknown scenario mode: {mode}")
     snow_factor = SCENARIOS[mode]["snow"]
     rain_ret = SCENARIOS[mode]["rain"]
+    sponge_cap = SCENARIOS[mode]["sponge_cap"]
     melt_key = "meltSweFlat" if mode == "flat" else "meltSwePitched"
 
     if base_psf_override is not None:
-        cum_swe = base_psf_override / PSF_PER_IN_WATER
+        solid_swe = base_psf_override / PSF_PER_IN_WATER
     else:
-        cum_swe = base_swe_flat * snow_factor
+        solid_swe = base_swe_flat * snow_factor
+    liquid_swe = 0.0
 
     results: list[dict[str, Any]] = []
     for d in forecast_days:
         snow = float(d.get("snow", 0.0))
         rain = float(d.get("rain", 0.0))
         slr = max(1.0, float(d.get("slr", 10.0)))
-        snow_swe = (snow / slr) * snow_factor
-        rain_swe = rain * rain_ret
-        added_swe = snow_swe + rain_swe
-        pot_melt_swe = max(0.0, float(d.get(melt_key, 0.0) or 0.0)) if include_melt else 0.0
-        actual_melt_swe = min(cum_swe + added_swe, pot_melt_swe)
-        cum_swe = max(0.0, cum_swe + added_swe - actual_melt_swe)
+        lo_f = float(d.get("lo", 20.0))
 
+        snow_swe = (snow / slr) * snow_factor
+        solid_swe += snow_swe
+
+        raw_rain_swe = rain * rain_ret
+        headroom = max(0.0, solid_swe * sponge_cap - liquid_swe)
+        rain_swe = min(raw_rain_swe, headroom)
+        liquid_swe += rain_swe
+        rain_capped = (raw_rain_swe - rain_swe) > 0.01
+
+        added_swe = snow_swe + rain_swe
+        pre_melt_swe = solid_swe + liquid_swe
+        pot_melt_swe = max(0.0, float(d.get(melt_key, 0.0) or 0.0)) if include_melt else 0.0
+        act_melt = min(pre_melt_swe, pot_melt_swe)
+        solid_melt = min(solid_swe, act_melt)
+        solid_swe -= solid_melt
+        liquid_swe = max(0.0, liquid_swe - (act_melt - solid_melt))
+        liquid_swe = min(liquid_swe, solid_swe * sponge_cap)
+        actual_melt_swe = max(0.0, pre_melt_swe - (solid_swe + liquid_swe))
+
+        if lo_f <= 26.0:
+            solid_swe += liquid_swe
+            liquid_swe = 0.0
+        elif lo_f <= 30.0:
+            refrozen = liquid_swe * 0.5
+            solid_swe += refrozen
+            liquid_swe -= refrozen
+
+        cum_swe = max(0.0, solid_swe + liquid_swe)
         added_psf = added_swe * PSF_PER_IN_WATER
         melt_psf = actual_melt_swe * PSF_PER_IN_WATER
         net_psf = added_psf - melt_psf
@@ -204,6 +238,9 @@ def compute_series(
                 "cumPsf": round(cum_psf, 4),
                 "pctPf": round(pct_pf, 4),
                 "totalLbs": total_lbs,
+                "rainKeptIn": round(rain_swe, 3),
+                "rainRunoffIn": round(max(0.0, rain - rain_swe), 3),
+                "rainCapped": rain_capped,
                 "status": classify_status(cum_psf),
             }
         )
@@ -1047,14 +1084,97 @@ def check_email_replies(
 # Baseline calculation with post-reset accumulation
 # ---------------------------------------------------------------------------
 
+def parse_nohrsc_obs_utc(obs_ts_utc: str | None) -> datetime | None:
+    """Parse NOHRSC timestamp strings like '2026-12-24 06' or '2026-12-24 06:00' as Pacific time."""
+    if not obs_ts_utc:
+        return None
+    raw = str(obs_ts_utc).strip()
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d %H"):
+        try:
+            dt_utc = datetime.strptime(raw, fmt).replace(tzinfo=timezone.utc)
+            return dt_utc.astimezone(PACIFIC_TZ)
+        except ValueError:
+            continue
+    return None
+
+
+def accumulate_hourly_swe(start_swe_flat: float, hourly_recs: list[dict[str, Any]]) -> float:
+    """Accumulate hourly Open-Meteo records using flat-baseline sponge-cap & melt physics."""
+    solid_swe = max(0.0, float(start_swe_flat))
+    liquid_swe = 0.0
+    rain_ret = SCENARIOS["flat"]["rain"]
+    sponge_cap = SCENARIOS["flat"]["sponge_cap"]
+
+    for h in sorted(hourly_recs, key=lambda x: x["time"]):
+        snow_swe = max(0.0, float(h.get("snow_swe") or 0.0))
+        rain_in = max(0.0, float(h.get("rain") or 0.0))
+        solid_swe += snow_swe
+
+        raw_rain_swe = rain_in * rain_ret
+        headroom = max(0.0, solid_swe * sponge_cap - liquid_swe)
+        rain_swe = min(raw_rain_swe, headroom)
+        liquid_swe += rain_swe
+
+        t_f = h.get("temp_f")
+        sw_val = float(h.get("sw") or 0.0)
+        melt_h = 0.0
+        rain_melt_h = 0.0
+        if t_f is not None:
+            if t_f > 32.0:
+                melt_h += 0.04 * (t_f - 32.0) / 24.0
+                if rain_in > 0.0:
+                    rain_melt_h = RAIN_MELT_COEFF * rain_in * (t_f - 32.0)
+            if sw_val > 80.0 and t_f > 24.0:
+                melt_h += 0.000018 * sw_val * min(1.0, max(0.0, (t_f - 24.0) / 8.0))
+            if rain_in >= 0.02 or snow_swe >= 0.05:
+                melt_h *= 0.35
+        total_melt_h = melt_h + rain_melt_h
+
+        pre = solid_swe + liquid_swe
+        act_melt = min(pre, total_melt_h)
+        solid_melt = min(solid_swe, act_melt)
+        solid_swe -= solid_melt
+        liquid_swe = max(0.0, liquid_swe - (act_melt - solid_melt))
+        liquid_swe = min(liquid_swe, solid_swe * sponge_cap)
+
+        if t_f is not None:
+            if t_f <= 26.0:
+                solid_swe += liquid_swe
+                liquid_swe = 0.0
+            elif t_f <= 30.0:
+                refrozen = liquid_swe * 0.25
+                solid_swe += refrozen
+                liquid_swe -= refrozen
+
+    return max(0.0, solid_swe + liquid_swe)
+
+
 def compute_effective_baseline(
     state: dict[str, Any],
     flfc1_swe: float,
     all_hourly: list[dict[str, Any]],
     now_pacific: datetime,
+    flfc1_obs_utc: str | None = None,
 ) -> tuple[float, str, dict[str, Any]]:
+    current_hour_start = now_pacific.replace(minute=0, second=0, microsecond=0)
     reset_at_raw = state.get("last_reset_at")
     if not reset_at_raw:
+        obs_dt = parse_nohrsc_obs_utc(flfc1_obs_utc)
+        if obs_dt is not None:
+            lag_hours = (current_hour_start - obs_dt).total_seconds() / 3600.0
+            if 0.0 < lag_hours <= 48.0:
+                bridge_hours = [h for h in all_hourly if obs_dt < h["time"] < current_hour_start]
+                bridged_swe = accumulate_hourly_swe(flfc1_swe, bridge_hours)
+                delta = bridged_swe - flfc1_swe
+                obs_label = obs_dt.strftime("%b %-d %-I %p %Z")
+                now_label = current_hour_start.strftime("%-I %p %Z")
+                note = (
+                    f"FLFC1 sensor {flfc1_swe:.2f}\" SWE ({obs_label}) bridged with Open-Meteo hourly "
+                    f"precip/melt through {now_label} ({delta:+.2f}\" SWE) = {bridged_swe:.2f}\" flat "
+                    f"({bridged_swe * PSF_PER_IN_WATER:.1f} psf flat / {bridged_swe * 0.90 * PSF_PER_IN_WATER:.1f} psf pitched)."
+                )
+                return round(bridged_swe, 3), note, {"last_reset_at": None, "reset_load_psf": None, "note": None}
+
         note = (
             f"Starting SWE of {flfc1_swe:.2f}\" uses NOHRSC Fallen Leaf Lake (FLFC1, 6,260 ft) "
             f"= {flfc1_swe * PSF_PER_IN_WATER:.1f} psf flat / {flfc1_swe * 0.90 * PSF_PER_IN_WATER:.1f} psf pitched."
@@ -1066,22 +1186,10 @@ def compute_effective_baseline(
     age_hours = (now_pacific - reset_dt).total_seconds() / 3600.0
 
     if age_hours <= 72.0:
-        running_swe = reset_load_psf / PSF_PER_IN_WATER
-        post_hours = sorted((h for h in all_hourly if reset_dt < h["time"] <= now_pacific), key=lambda x: x["time"])
-        for h in post_hours:
-            added_h = h["snow_swe"] + h["rain"] * 0.80
-            t_f = h.get("temp_f")
-            sw_val = float(h.get("sw") or 0.0)
-            melt_h = 0.0
-            if t_f is not None:
-                if t_f > 32.0:
-                    melt_h += 0.04 * (t_f - 32.0) / 24.0
-                if sw_val > 80.0 and t_f > 24.0:
-                    melt_h += 0.000018 * sw_val * min(1.0, max(0.0, (t_f - 24.0) / 8.0))
-                if h["rain"] >= 0.02 or h["snow_swe"] >= 0.05:
-                    melt_h *= 0.35
-            running_swe = max(0.0, running_swe + added_h - melt_h)
-        post_swe = running_swe - (reset_load_psf / PSF_PER_IN_WATER)
+        start_swe = reset_load_psf / PSF_PER_IN_WATER
+        post_hours = [h for h in all_hourly if reset_dt < h["time"] < current_hour_start]
+        running_swe = accumulate_hourly_swe(start_swe, post_hours)
+        post_swe = running_swe - start_swe
         method_desc = "accumulating post-clearing Open-Meteo hourly precip net of est. melt"
     else:
         ref_swe = state.get("reset_baseline_station_swe")
@@ -1338,9 +1446,10 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as exc:
         print(f"Warning: NOHRSC fetch failed ({type(exc).__name__}); falling back to prior stations.", file=sys.stderr)
         stations = existing_data.get("stations") or []
+        flfc1_obs_ts = existing_data.get("flfc1_obs_utc")
 
     flfc1 = next((s for s in stations if s["id"] == "FLFC1"), None)
-    flfc1_swe = float(flfc1["swe"]) if flfc1 else float(existing_data.get("base_swe_flat") or 0.0)
+    flfc1_swe = float(flfc1["swe"]) if flfc1 else float(existing_data.get("flfc1_obs_swe") or existing_data.get("base_swe_flat") or 0.0)
 
     try:
         ktvl_cli = fetch_ktvl_cli()
@@ -1388,7 +1497,13 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Warning: Reply check failed ({type(exc).__name__}).", file=sys.stderr)
 
     # 5. Compute effective baseline and build updated data.json
-    base_swe_flat, base_source_note, reset_info = compute_effective_baseline(state, flfc1_swe, all_hourly, now_pacific)
+    base_swe_flat, base_source_note, reset_info = compute_effective_baseline(
+        state,
+        flfc1_swe,
+        all_hourly,
+        now_pacific,
+        flfc1_obs_utc=flfc1_obs_ts,
+    )
     summary = build_summary(forecast_days, base_swe_flat, DEFAULT_FOOTPRINT)
 
     photo_obs = state.get("latest_photo_observation") or existing_data.get("photo_baseline") or {
@@ -1429,6 +1544,8 @@ def main(argv: list[str] | None = None) -> int:
             "clear_threshold_psf": CLEAR_THRESHOLD,
         },
         "base_swe_flat": base_swe_flat,
+        "flfc1_obs_swe": round(flfc1_swe, 3),
+        "flfc1_obs_utc": flfc1_obs_ts,
         "base_psf_override": None,
         "base_source_note": base_source_note,
         "reset_info": reset_info,

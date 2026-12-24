@@ -314,10 +314,11 @@
           <ul class="text-xs text-slate-600 space-y-2 leading-relaxed list-disc pl-4">
             <li><strong>Starting Baseline:</strong> <span id="baseSourceNote"></span></li>
             <li><strong>Physical Formula:</strong> 1 inch of liquid water (SWE) = <strong>5.2 psf</strong>. Daily added snow SWE = <code class="text-[11px] bg-slate-100 px-1 rounded">Snowfall ÷ SLR</code>, where SLR varies from <strong>9:1</strong> (warm wet Sierra snow) to <strong>12:1</strong> (cold powder).</li>
-            <li><strong>Roof Melt Estimate (Optional Toggle):</strong> Combines Open-Meteo hourly temperature-index melt (<code class="text-[11px] bg-slate-100 px-1 rounded">T &gt; 32°F</code>), Sierra solar radiation melt (<code class="text-[11px] bg-slate-100 px-1 rounded">&gt; 80 W/m²</code> &amp; <code class="text-[11px] bg-slate-100 px-1 rounded">T &gt; 24°F</code>), and modest heated-roof basal melt (pitched only, <code class="text-[11px] bg-slate-100 px-1 rounded">T ≥ 28°F</code>). Scaled down on heavy storm/ROS days (<strong>0.35×</strong>) and cold freeze-thaw days (<strong>0.65×</strong>) to account for pack absorption and eave ice-dam refreeze.</li>
+            <li><strong>Rain-on-Snow Sponge Cap:</strong> Liquid rain retention is capped to the snowpack's holding capacity (<strong>35%</strong> of solid SWE pitched / <strong>45%</strong> flat; <strong>0</strong> on a bare roof). Excess rain drains as runoff instead of adding phantom weight, while overnight freezes (<code class="text-[11px] bg-slate-100 px-1 rounded">≤ 26°F</code> full, <code class="text-[11px] bg-slate-100 px-1 rounded">27–30°F</code> 50%) refreeze trapped liquid into solid snowpack.</li>
+            <li><strong>Roof Melt Estimate (Optional Toggle):</strong> Combines Open-Meteo hourly temperature-index melt (<code class="text-[11px] bg-slate-100 px-1 rounded">T &gt; 32°F</code>), Sierra solar radiation melt (<code class="text-[11px] bg-slate-100 px-1 rounded">&gt; 80 W/m²</code> &amp; <code class="text-[11px] bg-slate-100 px-1 rounded">T &gt; 24°F</code>), modest heated-roof basal melt (pitched only, <code class="text-[11px] bg-slate-100 px-1 rounded">T ≥ 28°F</code>), and warm-rain advective melt (<code class="text-[11px] bg-slate-100 px-1 rounded">0.007 × rain × (T − 32°F)</code>). Non-rain melt is scaled down on heavy storm/ROS days (<strong>0.35×</strong>) and cold freeze-thaw days (<strong>0.65×</strong>).</li>
             <li><strong>Photo-Refined Retention Factors:</strong> <strong>Pitched Roof (Comp Shingle)</strong> uses <strong>0.90</strong> snow / <strong>0.75</strong> rain-on-snow (raised from 0.80 / 0.60 after observing the shallower ~4:12–5:12 pitch and zero sliding). <strong>Flat / Ground</strong> baseline keeps <strong>1.00</strong> snow / <strong>0.80</strong> rain-on-snow.</li>
             <li><strong>El Dorado County Design Basis:</strong> Legacy City of SLT / Sierra Hydrotech 1990 baseline is <strong>150 psf</strong> ground snow load (P<sub>g</sub>); estimated flat-roof design load P<sub>f</sub> = 0.7 × 1.0 × 1.0 × 1.0 × 150 = <strong>105 psf</strong>. Starting Jan 1, 2026 (2025 CBC/CRC), El Dorado County uses ASCE 7-22 maps with adjusted load-combination factors.</li>
-            <li><strong>Forecast Uncertainty &amp; Sources:</strong> Extended projections beyond 5 days carry significant uncertainty. Automated updates pull live NOHRSC SWE observations, NWS Reno alerts/KTVL climate reports, and Open-Meteo 10-day precipitation forecasts for Meyers (~6,300 ft).</li>
+            <li><strong>Real-Time Sensor Bridge &amp; Sources:</strong> Bridges the gap between NOHRSC Fallen Leaf Lake (<code class="text-[11px] bg-slate-100 px-1 rounded">FLFC1</code>, published once daily at 06 UTC / 10 PM PST) and the current hour using Open-Meteo hourly precip/melt. Extended projections beyond 5 days carry significant uncertainty.</li>
           </ul>
         </div>
         <div class="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 leading-relaxed">
@@ -329,7 +330,8 @@
 
   <script>
     const PSF_PER_IN_WATER = 5.2;
-    const OPEN_METEO_LIVE_URL = 'https://api.open-meteo.com/v1/forecast?latitude=38.855&longitude=-120.014&elevation=1920&forecast_days=11&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,rain_sum,snowfall_sum,weather_code&hourly=freezing_level_height,temperature_2m,precipitation,rain,snowfall,shortwave_radiation&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=America%2FLos_Angeles';
+    const RAIN_MELT_COEFF = 0.007;
+    const OPEN_METEO_LIVE_URL = 'https://api.open-meteo.com/v1/forecast?latitude=38.855&longitude=-120.014&elevation=1920&past_days=2&forecast_days=11&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,rain_sum,snowfall_sum,weather_code&hourly=freezing_level_height,temperature_2m,precipitation,rain,snowfall,shortwave_radiation&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=America%2FLos_Angeles';
     const NWS_ALERTS_LIVE_URL = 'https://api.weather.gov/alerts/active?point=38.855,-120.014';
 
     // Embedded Dec 23, 2026 baseline fallback in case ./data.json cannot be fetched (e.g., local file:// view)
@@ -430,35 +432,63 @@
       const isFlat = mode === 'flat';
       const snowFactor = isFlat ? 1.00 : 0.90;
       const rainRet = isFlat ? 0.80 : 0.75;
+      const spongeCap = isFlat ? 0.45 : 0.35;
       const meltKey = isFlat ? 'meltSweFlat' : 'meltSwePitched';
       const { designPf } = getParams();
 
-      let cumSwe;
+      let solidSwe;
       if (APP_DATA.base_psf_override !== null && APP_DATA.base_psf_override !== undefined) {
-        cumSwe = Number(APP_DATA.base_psf_override) / PSF_PER_IN_WATER;
+        solidSwe = Number(APP_DATA.base_psf_override) / PSF_PER_IN_WATER;
       } else {
-        cumSwe = Number(APP_DATA.base_swe_flat ?? 0) * snowFactor;
+        solidSwe = Number(APP_DATA.base_swe_flat ?? 0) * snowFactor;
       }
+      let liquidSwe = 0;
 
       const days = Array.isArray(APP_DATA.forecast_days) ? APP_DATA.forecast_days : [];
       return days.map(d => {
         const snow = Number(d.snow || 0);
         const rain = Number(d.rain || 0);
         const slr = Math.max(1, Number(d.slr || 10));
-        const snowSwe = (snow / slr) * snowFactor;
-        const rainSwe = rain * rainRet;
-        const addedSwe = snowSwe + rainSwe;
-        const potMeltSwe = withMelt ? Math.max(0, Number(d[meltKey] || 0)) : 0;
-        const actualMeltSwe = Math.min(cumSwe + addedSwe, potMeltSwe);
-        cumSwe = Math.max(0, cumSwe + addedSwe - actualMeltSwe);
+        const loF = Number(d.lo ?? 20);
 
+        const snowSwe = (snow / slr) * snowFactor;
+        solidSwe += snowSwe;
+
+        const rawRainSwe = rain * rainRet;
+        const headroom = Math.max(0, solidSwe * spongeCap - liquidSwe);
+        const rainSwe = Math.min(rawRainSwe, headroom);
+        liquidSwe += rainSwe;
+        const rainCapped = (rawRainSwe - rainSwe) > 0.01;
+
+        const addedSwe = snowSwe + rainSwe;
+        const preMeltSwe = solidSwe + liquidSwe;
+        const potMeltSwe = withMelt ? Math.max(0, Number(d[meltKey] || 0)) : 0;
+        const actMelt = Math.min(preMeltSwe, potMeltSwe);
+        const solidMelt = Math.min(solidSwe, actMelt);
+        solidSwe -= solidMelt;
+        liquidSwe = Math.max(0, liquidSwe - (actMelt - solidMelt));
+        liquidSwe = Math.min(liquidSwe, solidSwe * spongeCap);
+        const actualMeltSwe = Math.max(0, preMeltSwe - (solidSwe + liquidSwe));
+
+        if (loF <= 26) {
+          solidSwe += liquidSwe;
+          liquidSwe = 0;
+        } else if (loF <= 30) {
+          const refrozen = liquidSwe * 0.5;
+          solidSwe += refrozen;
+          liquidSwe -= refrozen;
+        }
+
+        const cumSwe = Math.max(0, solidSwe + liquidSwe);
         const addedPsf = addedSwe * PSF_PER_IN_WATER;
         const meltPsf = actualMeltSwe * PSF_PER_IN_WATER;
         const netPsf = addedPsf - meltPsf;
         const cumPsf = cumSwe * PSF_PER_IN_WATER;
         const pctPf = (cumPsf / designPf) * 100;
         const totalLbs = Math.round(cumPsf * roofFootprint);
-        return { ...d, snow, rain, slr, addedSwe, addedPsf, meltSwe: actualMeltSwe, meltPsf, netPsf, cumPsf, pctPf, totalLbs };
+        const rainKeptIn = Number(rainSwe.toFixed(3));
+        const rainRunoffIn = Number(Math.max(0, rain - rainSwe).toFixed(3));
+        return { ...d, snow, rain, slr, addedSwe, addedPsf, meltSwe: actualMeltSwe, meltPsf, netPsf, cumPsf, pctPf, totalLbs, rainKeptIn, rainRunoffIn, rainCapped };
       });
     }
 
@@ -570,11 +600,16 @@
       let mTemp = 0.0;
       let mSolar = 0.0;
       let mBasal = 0.0;
+      let mRain = 0.0;
       for (const h of hours) {
         const t = h.tempF;
         if (t === null || t === undefined || Number.isNaN(t)) continue;
         const sw = Number(h.sw || 0);
-        if (t > 32.0) mTemp += kT * (t - 32.0) / 24.0;
+        const hRain = Number(h.rain || 0);
+        if (t > 32.0) {
+          mTemp += kT * (t - 32.0) / 24.0;
+          if (hRain > 0.0) mRain += RAIN_MELT_COEFF * hRain * (t - 32.0);
+        }
         if (sw > 80.0 && t > 24.0) {
           const tempScale = Math.min(1.0, Math.max(0.0, (t - 24.0) / 8.0));
           mSolar += kSw * sw * tempScale;
@@ -588,6 +623,7 @@
       } else if (loF < 20.0 && hiF < 35.0) {
         total *= 0.65;
       }
+      total += mRain;
       return Number(Math.max(0, total).toFixed(4));
     }
 
@@ -642,17 +678,19 @@
       const hSw = hourly.shortwave_radiation || [];
 
       const hourlyByDate = {};
+      const allHourly = [];
       for (let i = 0; i < hTimes.length; i++) {
         const tStr = String(hTimes[i] || '');
         const dateStr = tStr.slice(0, 10);
         const hour = Number(tStr.slice(11, 13));
+        const timeKey = tStr.slice(0, 13);
         const pIn = Number(hPrecip[i] || 0);
         const rIn = Number(hRain[i] || 0);
         const fRaw = hFreeze[i];
         const tF = (i < hTempF.length && hTempF[i] !== null && hTempF[i] !== undefined) ? Number(hTempF[i]) : null;
         const swVal = i < hSw.length ? Number(hSw[i] || 0) : 0;
-        if (!hourlyByDate[dateStr]) hourlyByDate[dateStr] = [];
-        hourlyByDate[dateStr].push({
+        const rec = {
+          timeKey,
           date: dateStr,
           hour,
           precip: pIn,
@@ -661,7 +699,10 @@
           freezeFt: fRaw !== null && fRaw !== undefined ? toFeet(fRaw, freezeUnit) : null,
           tempF: tF,
           sw: swVal
-        });
+        };
+        if (!hourlyByDate[dateStr]) hourlyByDate[dateStr] = [];
+        hourlyByDate[dateStr].push(rec);
+        allHourly.push(rec);
       }
 
       const { todayStr, hour: currentHour } = getPacificNowParts(nowDate);
@@ -740,7 +781,163 @@
         });
       }
 
-      return forecastDays.length > 0 ? forecastDays : null;
+      return forecastDays.length > 0 ? { forecastDays, allHourly } : null;
+    }
+
+    function dateToPacificHourKey(date) {
+      if (!date || Number.isNaN(date.getTime())) return null;
+      const fmt = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Los_Angeles',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        hour12: false
+      });
+      const parts = {};
+      for (const p of fmt.formatToParts(date)) {
+        if (p.type !== 'literal') parts[p.type] = p.value;
+      }
+      const hh = parts.hour === '24' ? '00' : parts.hour;
+      return `${parts.year}-${parts.month}-${parts.day}T${hh}`;
+    }
+
+    function parseNohrscObsUtcToDate(obsTsUtc) {
+      if (!obsTsUtc) return null;
+      const m = String(obsTsUtc).trim().match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2})(?::(\d{2}))?(?::(\d{2}))?$/);
+      if (!m) return null;
+      const iso = `${m[1]}T${m[2]}:${m[3] || '00'}:${m[4] || '00'}Z`;
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+
+    function formatShortPacificLabel(date) {
+      const fmt = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Los_Angeles',
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        hour12: true,
+        timeZoneName: 'short'
+      });
+      const parts = {};
+      for (const p of fmt.formatToParts(date)) {
+        if (p.type !== 'literal') parts[p.type] = p.value;
+      }
+      return `${parts.month} ${parts.day} ${parts.hour} ${parts.dayPeriod} ${parts.timeZoneName}`;
+    }
+
+    function formatShortPacificHour(date) {
+      const fmt = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Los_Angeles',
+        hour: 'numeric',
+        hour12: true,
+        timeZoneName: 'short'
+      });
+      const parts = {};
+      for (const p of fmt.formatToParts(date)) {
+        if (p.type !== 'literal') parts[p.type] = p.value;
+      }
+      return `${parts.hour} ${parts.dayPeriod} ${parts.timeZoneName}`;
+    }
+
+    function accumulateHourlySwe(startSweFlat, hourlyRecs) {
+      let solidSwe = Math.max(0, Number(startSweFlat || 0));
+      let liquidSwe = 0;
+      const rainRet = 0.80;
+      const spongeCap = 0.45;
+      const sorted = [...hourlyRecs].sort((a, b) => a.timeKey.localeCompare(b.timeKey));
+
+      for (const h of sorted) {
+        const snowSwe = Math.max(0, Number(h.snowSwe || 0));
+        const rainIn = Math.max(0, Number(h.rain || 0));
+        solidSwe += snowSwe;
+
+        const rawRainSwe = rainIn * rainRet;
+        const headroom = Math.max(0, solidSwe * spongeCap - liquidSwe);
+        const rainSwe = Math.min(rawRainSwe, headroom);
+        liquidSwe += rainSwe;
+
+        const tF = h.tempF;
+        const swVal = Number(h.sw || 0);
+        let meltH = 0;
+        let rainMeltH = 0;
+        if (tF !== null && tF !== undefined && !Number.isNaN(tF)) {
+          if (tF > 32.0) {
+            meltH += 0.04 * (tF - 32.0) / 24.0;
+            if (rainIn > 0) rainMeltH = RAIN_MELT_COEFF * rainIn * (tF - 32.0);
+          }
+          if (swVal > 80.0 && tF > 24.0) {
+            meltH += 0.000018 * swVal * Math.min(1.0, Math.max(0.0, (tF - 24.0) / 8.0));
+          }
+          if (rainIn >= 0.02 || snowSwe >= 0.05) {
+            meltH *= 0.35;
+          }
+        }
+        const totalMeltH = meltH + rainMeltH;
+        const pre = solidSwe + liquidSwe;
+        const actMelt = Math.min(pre, totalMeltH);
+        const solidMelt = Math.min(solidSwe, actMelt);
+        solidSwe -= solidMelt;
+        liquidSwe = Math.max(0, liquidSwe - (actMelt - solidMelt));
+        liquidSwe = Math.min(liquidSwe, solidSwe * spongeCap);
+
+        if (tF !== null && tF !== undefined && !Number.isNaN(tF)) {
+          if (tF <= 26.0) {
+            solidSwe += liquidSwe;
+            liquidSwe = 0;
+          } else if (tF <= 30.0) {
+            const refrozen = liquidSwe * 0.25;
+            solidSwe += refrozen;
+            liquidSwe -= refrozen;
+          }
+        }
+      }
+      return Math.max(0, solidSwe + liquidSwe);
+    }
+
+    function computeLiveBaseSwe(appData, allHourly, nowDate) {
+      const currentHourKey = dateToPacificHourKey(nowDate);
+      const resetInfo = appData.reset_info || {};
+      if (resetInfo.last_reset_at) {
+        const resetDate = new Date(resetInfo.last_reset_at);
+        if (!Number.isNaN(resetDate.getTime())) {
+          const ageHours = (nowDate.getTime() - resetDate.getTime()) / 3600000;
+          if (ageHours >= 0 && ageHours <= 72) {
+            const resetKey = dateToPacificHourKey(resetDate);
+            const resetLoadPsf = Number(resetInfo.reset_load_psf || 0);
+            const startSwe = resetLoadPsf / PSF_PER_IN_WATER;
+            const postHours = allHourly.filter(h => h.timeKey > resetKey && h.timeKey < currentHourKey);
+            const bridged = accumulateHourlySwe(startSwe, postHours);
+            const delta = bridged - startSwe;
+            const sign = delta >= 0 ? '+' : '';
+            const note = `Baseline reset to ${resetLoadPsf.toFixed(1)} psf after roof clearing; accumulating post-clearing Open-Meteo hourly precip/melt (${sign}${delta.toFixed(2)}" SWE).`;
+            return {
+              baseSweFlat: Number(bridged.toFixed(3)),
+              baseSourceNote: note
+            };
+          }
+        }
+        return null;
+      }
+
+      const flfc1Swe = Number(appData.flfc1_obs_swe);
+      const obsDate = parseNohrscObsUtcToDate(appData.flfc1_obs_utc);
+      if (Number.isNaN(flfc1Swe) || !obsDate || !currentHourKey) return null;
+      const lagHours = (nowDate.getTime() - obsDate.getTime()) / 3600000;
+      if (lagHours <= 0 || lagHours > 48) return null;
+
+      const obsKey = dateToPacificHourKey(obsDate);
+      const bridgeHours = allHourly.filter(h => h.timeKey > obsKey && h.timeKey < currentHourKey);
+      const bridgedSwe = accumulateHourlySwe(flfc1Swe, bridgeHours);
+      const delta = bridgedSwe - flfc1Swe;
+      const sign = delta >= 0 ? '+' : '';
+      const obsLabel = formatShortPacificLabel(obsDate);
+      const nowLabel = formatShortPacificHour(nowDate);
+      return {
+        baseSweFlat: Number(bridgedSwe.toFixed(3)),
+        baseSourceNote: `FLFC1 sensor ${flfc1Swe.toFixed(2)}" SWE (${obsLabel}) bridged with Open-Meteo hourly precip/melt through ${nowLabel} (${sign}${delta.toFixed(2)}" SWE) = ${bridgedSwe.toFixed(2)}" flat (${(bridgedSwe * PSF_PER_IN_WATER).toFixed(1)} psf flat / ${(bridgedSwe * 0.90 * PSF_PER_IN_WATER).toFixed(1)} psf pitched).`
+      };
     }
 
     function formatAlertWindow(onset, ends) {
@@ -877,11 +1074,13 @@
 
         if (omRes.status === 'fulfilled') {
           const existingSnowpack = Number(APP_DATA.base_swe_flat || 0) > 0.05;
-          const liveDays = parseOpenMeteoLive(omRes.value, existingSnowpack, now);
-          if (liveDays) {
+          const parsed = parseOpenMeteoLive(omRes.value, existingSnowpack, now);
+          if (parsed && parsed.forecastDays) {
+            const bridged = computeLiveBaseSwe(APP_DATA, parsed.allHourly, now);
             APP_DATA = {
               ...APP_DATA,
-              forecast_days: liveDays,
+              ...(bridged ? { base_swe_flat: bridged.baseSweFlat, base_source_note: bridged.baseSourceNote } : {}),
+              forecast_days: parsed.forecastDays,
               updated_at: now.toISOString(),
               updated_display: formatPacificDisplay(now)
             };
@@ -1412,6 +1611,9 @@
                 afterBody: (items) => {
                   const d = series[items[0].dataIndex];
                   const lines = [` Daily Added Load: +${d.addedPsf.toFixed(2)} psf`];
+                  if (d.rainCapped && d.rainRunoffIn > 0.05) {
+                    lines.push(` Rain Runoff: ${d.rainRunoffIn.toFixed(2)}" drained (sponge cap)`);
+                  }
                   if (includeMelt && d.meltPsf > 0.005) {
                     lines.push(` Est. Melt: -${d.meltPsf.toFixed(2)} psf`);
                   }

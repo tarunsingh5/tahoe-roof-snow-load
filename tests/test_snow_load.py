@@ -42,18 +42,18 @@ class TestSnowLoadPhysicsAndBaseline(unittest.TestCase):
             1.20,
             1850,
         )
-        # Pitched (0.90 / 0.75)
+        # Pitched (0.90 / 0.75, 35% sponge cap)
         self.assertEqual(summary["pitched"]["current_psf"], 5.6)
         self.assertEqual(summary["pitched"]["current_pct_pf"], 5.3)
         self.assertEqual(summary["pitched"]["current_lbs"], 10390)
         self.assertEqual(summary["pitched"]["current_status"], "SAFE")
-        self.assertEqual(summary["pitched"]["peak_psf"], 47.8)
-        self.assertEqual(summary["pitched"]["peak_pct_pf"], 45.6)
-        self.assertEqual(summary["pitched"]["peak_lbs"], 88503)
+        self.assertEqual(summary["pitched"]["peak_psf"], 46.6)
+        self.assertEqual(summary["pitched"]["peak_pct_pf"], 44.3)
+        self.assertEqual(summary["pitched"]["peak_lbs"], 86144)
         self.assertEqual(summary["pitched"]["peak_status"], "MONITOR")
         self.assertEqual(summary["pitched"]["peak_label"], "Sat 1/2")
 
-        # Flat / Ground (1.00 / 0.80)
+        # Flat / Ground (1.00 / 0.80, 45% sponge cap)
         self.assertEqual(summary["flat"]["current_psf"], 6.2)
         self.assertEqual(summary["flat"]["current_pct_pf"], 5.9)
         self.assertEqual(summary["flat"]["current_lbs"], 11544)
@@ -106,6 +106,94 @@ class TestSnowLoadPhysicsAndBaseline(unittest.TestCase):
         sunny_32 = [{"temp_f": 32.0 if 12 <= h <= 15 else 15.0, "sw": 500.0 if 10 <= h <= 15 else 0.0} for h in range(24)]
         m_drip = usl.compute_day_melt_swe(sunny_32, 32.0, 1.0, 0.0, 0.0, "pitched")
         self.assertGreater(m_drip * 5.2, 0.05)
+
+    def test_warm_rain_advective_melt(self) -> None:
+        dry_hrs = [{"temp_f": 38.0, "sw": 0.0, "rain": 0.0} for _ in range(24)]
+        rain_hrs = [{"temp_f": 38.0, "sw": 0.0, "rain": 0.25 if h < 16 else 0.0} for h in range(24)]  # 4.0" total
+        m_dry = usl.compute_day_melt_swe(dry_hrs, 38.0, 34.0, 0.0, 0.0, "pitched")
+        m_rain = usl.compute_day_melt_swe(rain_hrs, 38.0, 34.0, 0.0, 4.0, "pitched")
+        # Cloud/storm scaling reduces dry melt, while 4.0" rain at +6 F adds 0.007 * 4.0 * 6 = 0.168" SWE advective melt
+        expected_advective = usl.RAIN_MELT_COEFF * 4.0 * 6.0
+        self.assertAlmostEqual(m_rain - (m_dry * 0.35), expected_advective, places=3)
+
+    def test_bare_roof_retains_zero_rain(self) -> None:
+        days = [
+            {"date": "2026-12-30", "label": "Wed 12/30", "hi": 38, "lo": 34, "snow": 0.0, "rain": 4.0, "slr": 9},
+        ]
+        for mode in ("pitched", "flat"):
+            series = usl.compute_series(days, 0.0, mode, include_melt=False)
+            self.assertEqual(series[0]["addedPsf"], 0.0)
+            self.assertEqual(series[0]["cumPsf"], 0.0)
+            self.assertEqual(series[0]["rainKeptIn"], 0.0)
+            self.assertAlmostEqual(series[0]["rainRunoffIn"], 4.0, places=3)
+            self.assertTrue(series[0]["rainCapped"])
+
+    def test_sponge_cap_limits_rain_retention(self) -> None:
+        days = [
+            {"date": "2026-12-30", "label": "Wed 12/30", "hi": 36, "lo": 33, "snow": 0.0, "rain": 4.03, "slr": 9},
+        ]
+        s_pitched = usl.compute_series(days, 1.5, "pitched", include_melt=False)
+        solid_p = 1.5 * 0.90
+        self.assertAlmostEqual(s_pitched[0]["rainKeptIn"], round(solid_p * 0.35, 3), places=3)
+        self.assertTrue(s_pitched[0]["rainCapped"])
+        self.assertAlmostEqual(s_pitched[0]["cumPsf"], solid_p * 1.35 * 5.2, places=2)
+
+        s_flat = usl.compute_series(days, 1.5, "flat", include_melt=False)
+        self.assertAlmostEqual(s_flat[0]["rainKeptIn"], round(1.5 * 0.45, 3), places=3)
+        self.assertTrue(s_flat[0]["rainCapped"])
+        self.assertAlmostEqual(s_flat[0]["cumPsf"], 1.5 * 1.45 * 5.2, places=2)
+
+    def test_overnight_refreeze_vs_warm_night_saturation(self) -> None:
+        warm_days = [
+            {"date": "2026-12-30", "label": "Wed 12/30", "hi": 36, "lo": 33, "snow": 0.0, "rain": 2.0, "slr": 9},
+            {"date": "2026-12-31", "label": "Thu 12/31", "hi": 36, "lo": 33, "snow": 0.0, "rain": 2.0, "slr": 9},
+        ]
+        cold_days = [
+            {"date": "2026-12-30", "label": "Wed 12/30", "hi": 36, "lo": 18, "snow": 0.0, "rain": 2.0, "slr": 9},
+            {"date": "2026-12-31", "label": "Thu 12/31", "hi": 36, "lo": 18, "snow": 0.0, "rain": 2.0, "slr": 9},
+        ]
+        s_warm = usl.compute_series(warm_days, 2.0, "pitched", include_melt=False)
+        s_cold = usl.compute_series(cold_days, 2.0, "pitched", include_melt=False)
+        # Warm night stays saturated on day 2 so day 2 rain drains
+        self.assertEqual(s_warm[1]["rainKeptIn"], 0.0)
+        # Hard freeze refreezes day 1 liquid into solid matrix, creating new sponge capacity on day 2
+        self.assertGreater(s_cold[1]["rainKeptIn"], 0.5)
+        self.assertGreater(s_cold[1]["cumPsf"], s_warm[1]["cumPsf"])
+
+    def test_flfc1_realtime_bridge_and_reset_precedence(self) -> None:
+        now_p = datetime(2026, 12, 24, 10, 30, tzinfo=PACIFIC_TZ)
+        # FLFC1 2026-12-24 06 UTC == 2026-12-23 22:00 PST
+        obs_dt = usl.parse_nohrsc_obs_utc("2026-12-24 06")
+        self.assertIsNotNone(obs_dt)
+        assert obs_dt is not None
+        self.assertEqual(obs_dt.strftime("%Y-%m-%d %H:%M"), "2026-12-23 22:00")
+
+        hourly = [
+            {"time": datetime(2026, 12, 23, 22, 0, tzinfo=PACIFIC_TZ), "snow_swe": 0.5, "rain": 0.0, "temp_f": 28.0, "sw": 0.0},  # at obs time (excluded)
+            {"time": datetime(2026, 12, 24, 2, 0, tzinfo=PACIFIC_TZ), "snow_swe": 0.4, "rain": 0.0, "temp_f": 28.0, "sw": 0.0},   # included
+            {"time": datetime(2026, 12, 24, 10, 0, tzinfo=PACIFIC_TZ), "snow_swe": 0.9, "rain": 0.0, "temp_f": 28.0, "sw": 0.0},  # current hour (excluded, belongs to forecast_days[0])
+        ]
+        bridged, note, _ = usl.compute_effective_baseline(
+            {"last_reset_at": None},
+            1.0,
+            hourly,
+            now_p,
+            flfc1_obs_utc="2026-12-24 06",
+        )
+        self.assertAlmostEqual(bridged, 1.4, places=3)
+        self.assertIn("+0.40\" SWE", note)
+
+        # Active reset overrides FLFC1 bridge
+        reset_swe, reset_note, reset_info = usl.compute_effective_baseline(
+            {"last_reset_at": "2026-12-24T01:00:00-08:00", "reset_load_psf": 0.0},
+            1.0,
+            hourly,
+            now_p,
+            flfc1_obs_utc="2026-12-24 06",
+        )
+        self.assertAlmostEqual(reset_swe, 0.4, places=3)
+        self.assertIn("Baseline reset", reset_note)
+        self.assertIsNotNone(reset_info["last_reset_at"])
 
     def test_compute_series_never_melts_below_zero(self) -> None:
         days = [
