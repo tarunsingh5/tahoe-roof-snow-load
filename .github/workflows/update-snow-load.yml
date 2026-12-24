@@ -5,6 +5,11 @@ on:
     - cron: '17 * * * *' # Hourly dashboard/reply refresh off top-of-hour (Nov-Apr); daily email at ~8:17 AM Pacific
   workflow_dispatch:
     inputs:
+      scheduled_hourly:
+        description: 'Run with hourly schedule gating (once-daily 8 AM Pacific email & May–Oct off-season gate)'
+        required: false
+        type: boolean
+        default: false
       skip_email:
         description: 'Update data.json without sending an email'
         required: false
@@ -57,23 +62,26 @@ jobs:
           REPORT_TO_EMAIL: ${{ secrets.REPORT_TO_EMAIL }}
           DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          INPUT_SCHEDULED_HOURLY: ${{ inputs.scheduled_hourly }}
           INPUT_SKIP_EMAIL: ${{ inputs.skip_email }}
           INPUT_FORCE_SEASON: ${{ inputs.force_season }}
           INPUT_RESET_AT: ${{ inputs.reset_at }}
           INPUT_RESET_LOAD_PSF: ${{ inputs.reset_load_psf }}
         run: |
           ARGS=()
-          if [ "${{ github.event_name }}" = "schedule" ]; then
-            MONTH=$(date +%m)
-            HOUR=$(date +%H)
-            case "$MONTH" in
-              05|06|07|08|09|10)
-                if [ "$HOUR" != "08" ]; then
-                  echo "Off-season (month $MONTH, hour $HOUR Pacific): only running daily 8 AM storm check."
-                  exit 0
-                fi
-                ;;
-            esac
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "$INPUT_SCHEDULED_HOURLY" = "true" ]; then
+            if [ "$INPUT_FORCE_SEASON" != "true" ]; then
+              MONTH=$(date +%m)
+              HOUR=$(date +%H)
+              case "$MONTH" in
+                05|06|07|08|09|10)
+                  if [ "$HOUR" != "08" ]; then
+                    echo "Off-season (month $MONTH, hour $HOUR Pacific): only running daily 8 AM storm check."
+                    exit 0
+                  fi
+                  ;;
+              esac
+            fi
             ARGS+=(--scheduled-hourly)
           fi
 
