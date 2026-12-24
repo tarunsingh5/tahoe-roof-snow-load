@@ -4,7 +4,7 @@
   "reset_baseline_station_swe": null,
   "last_processed_gmail_msg_id": null,
   "last_processed_gmail_internal_date": 0,
-  "last_processed_imap_uid": 907743,
+  "last_processed_imap_uid": 907829,
   "last_email_sent_date": "2026-12-23",
   "latest_photo_observation": {
     "badge": "Wed, Dec 23 \u00b7 2:50 PM PST",
@@ -30,5 +30,5 @@
       }
     ]
   },
-  "last_run_at": "2026-12-23T15:32:23-08:00"
+  "last_run_at": "2026-12-23T20:24:30-08:00"
 }
