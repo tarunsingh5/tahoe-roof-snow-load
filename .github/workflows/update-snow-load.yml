@@ -2,7 +2,7 @@ name: Update Tahoe Roof Snow Load
 
 on:
   schedule:
-    - cron: '0 * * * *' # Hourly dashboard/reply refresh (Nov-Apr); daily email at ~8:00 AM Pacific
+    - cron: '17 * * * *' # Hourly dashboard/reply refresh off top-of-hour (Nov-Apr); daily email at ~8:17 AM Pacific
   workflow_dispatch:
     inputs:
       skip_email:
