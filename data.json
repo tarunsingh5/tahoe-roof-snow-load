@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T06:54:49-08:00",
-  "updated_display": "Thu, Dec 24, 2026 (6:54 AM PST)",
+  "updated_at": "2026-12-24T10:20:54-08:00",
+  "updated_display": "Thu, Dec 24, 2026 (10:20 AM PST)",
   "property": {
     "title": "Meyers / South Lake Tahoe Home",
     "subtitle": "Meyers / South Lake Tahoe, CA 96150 \u00b7 2,286 sq ft, 2-story, built 2004, ~4:12\u20135:12 comp shingle",
@@ -28,12 +28,12 @@
     "summary": "* WHAT...Southwest winds 15 to 25 mph with gusts up to 45 mph and waves 2 to 4 feet for Lake Tahoe. Also active: Winter Weather Advisory, Winter Storm Watch."
   },
   "ice_dam_watch": {
-    "badge": "Right-Eave Icicles",
-    "summary": "2:50 PM comparison vs. 11:43 AM shows direct afternoon sun cleared nearly all left-eave icicles with active dripping, while shaded upper right-eave icicles grew to ~8\u201316\" (heaviest near rear-right corner) and ~4\u201310\" along the front porch edge. Watch the shaded right eave after Dec 24\u201326 storms."
+    "badge": "Right-Eave Icicles (10\u201320\")",
+    "summary": "10:14 AM Dec 24 photos show shaded upper right-eave icicles thickened overnight to ~10\u201320\" (heaviest near rear-right corner), ~4\u201310\" along the front porch edge, and ~4\u201310\" reformed on the sunny left eave after overnight freeze. Re-check after tonight's snow and Sat Dec 26 rain-on-snow."
   },
   "photo_baseline": {
-    "badge": "Wed, Dec 23 \u00b7 2:50 PM PST",
-    "header_chip": "Photo-Refined (2:50 PM PST)",
+    "badge": "Thu, Dec 24 \u00b7 10:14 AM PST",
+    "header_chip": "Photo-Refined (10:14 AM PST)",
     "bullets": [
       {
         "label": "Roof geometry:",
@@ -41,20 +41,20 @@
       },
       {
         "label": "Snow coverage & depth:",
-        "text": "100% continuous ~6\u201310\" settled snow blanket across both slopes and porch roof with zero bare shingles and no asymmetrical wind drifting."
+        "text": "100% continuous ~4\u20138\" settled snow blanket across both slopes and porch roof with zero bare shingles and zero sliding (neighbor's green ribbed metal roof shed ~80% of its lower slope)."
       },
       {
-        "label": "Sun vs. shade melt behavior:",
-        "text": "Direct afternoon sun cleared almost all 6\u201318\" left-eave icicles with visible ground dripping, while the afternoon-shaded right slope held steady with zero sliding."
+        "label": "Sun vs. shade behavior:",
+        "text": "Morning sun warming the driveway and left slope; shaded upper-right slope remains cold with uniform snow and no visible melt channels."
       },
       {
         "label": "Icicles / ice-dam watch:",
-        "text": "Focus shifted to the shaded upper right eave, where icicles grew to ~8\u201316\" (heaviest near rear-right corner), plus ~4\u201310\" along the front porch edge. Re-check after Dec 24\u201326 storms."
+        "text": "Shaded upper right-eave icicles thickened overnight to ~10\u201320\" (heaviest near rear-right corner), plus ~4\u201310\" along the front porch edge and ~4\u201310\" reformed on the left eave. Watch closely through Dec 24\u201326 storms."
       }
     ]
   },
-  "stations_header": "Nearby Observed SWE Stations (NOHRSC, 2026-12-24 06 UTC)",
-  "stations_updated_note": "Latest published Sierra Nevada sensor readings (2026-12-24 06 UTC). Fallen Leaf Lake matches Meyers' ~6,300 ft elevation.",
+  "stations_header": "Nearby Observed SWE Stations (NOHRSC, 2026-12-24 17 UTC)",
+  "stations_updated_note": "Latest published Sierra Nevada sensor readings (2026-12-24 17 UTC). Fallen Leaf Lake matches Meyers' ~6,300 ft elevation.",
   "stations": [
     {
       "id": "FLFC1",
@@ -101,13 +101,13 @@
     {
       "date": "2026-12-24",
       "label": "Thu 12/24",
-      "hi": 37,
+      "hi": 39,
       "lo": 16,
       "snow": 0.0,
       "rain": 0.0,
       "slr": 9,
-      "meltSwePitched": 0.1441,
-      "meltSweFlat": 0.0845,
+      "meltSwePitched": 0.139,
+      "meltSweFlat": 0.0821,
       "snowLevel": "Dry",
       "cond": "Dry (rem. day)",
       "ros": false
@@ -117,25 +117,25 @@
       "label": "Fri 12/25",
       "hi": 35,
       "lo": 23,
-      "snow": 6.57,
+      "snow": 7.13,
       "rain": 0.0,
       "slr": 10,
       "meltSwePitched": 0.0339,
       "meltSweFlat": 0.0202,
-      "snowLevel": "2,900\u20135,500",
+      "snowLevel": "2,700\u20135,500",
       "cond": "Moderate snow",
       "ros": false
     },
     {
       "date": "2026-12-26",
       "label": "Sat 12/26",
-      "hi": 36,
+      "hi": 34,
       "lo": 14,
-      "snow": 1.86,
-      "rain": 1.42,
+      "snow": 3.2,
+      "rain": 1.22,
       "slr": 9,
-      "meltSwePitched": 0.0176,
-      "meltSweFlat": 0.0079,
+      "meltSwePitched": 0.0171,
+      "meltSweFlat": 0.0077,
       "snowLevel": "4,200\u20136,100",
       "cond": "Rain-on-snow / mix",
       "ros": true
@@ -143,13 +143,13 @@
     {
       "date": "2026-12-27",
       "label": "Sun 12/27",
-      "hi": 37,
-      "lo": 14,
+      "hi": 36,
+      "lo": 13,
       "snow": 0.0,
       "rain": 0.0,
       "slr": 9,
-      "meltSwePitched": 0.1481,
-      "meltSweFlat": 0.0914,
+      "meltSwePitched": 0.1414,
+      "meltSweFlat": 0.0869,
       "snowLevel": "Dry",
       "cond": "Foggy",
       "ros": false
@@ -162,8 +162,8 @@
       "snow": 0.0,
       "rain": 0.0,
       "slr": 9,
-      "meltSwePitched": 0.1571,
-      "meltSweFlat": 0.0977,
+      "meltSwePitched": 0.1484,
+      "meltSweFlat": 0.0919,
       "snowLevel": "Dry",
       "cond": "Foggy",
       "ros": false
@@ -171,27 +171,27 @@
     {
       "date": "2026-12-29",
       "label": "Tue 12/29",
-      "hi": 36,
-      "lo": 18,
-      "snow": 0.28,
-      "rain": 0.34,
+      "hi": 35,
+      "lo": 17,
+      "snow": 1.56,
+      "rain": 0.24,
       "slr": 9,
-      "meltSwePitched": 0.0434,
-      "meltSweFlat": 0.0247,
-      "snowLevel": "~5,300 ft",
+      "meltSwePitched": 0.0967,
+      "meltSweFlat": 0.0529,
+      "snowLevel": "5,200\u20135,900",
       "cond": "Rain-on-snow / mix",
       "ros": true
     },
     {
       "date": "2026-12-30",
       "label": "Wed 12/30",
-      "hi": 37,
-      "lo": 32,
-      "snow": 0.53,
-      "rain": 2.34,
+      "hi": 36,
+      "lo": 33,
+      "snow": 0.36,
+      "rain": 4.03,
       "slr": 9,
-      "meltSwePitched": 0.0766,
-      "meltSweFlat": 0.0452,
+      "meltSwePitched": 0.0759,
+      "meltSweFlat": 0.0448,
       "snowLevel": "5,400\u20136,700",
       "cond": "Rain-on-snow / mix",
       "ros": true
@@ -199,13 +199,13 @@
     {
       "date": "2026-12-31",
       "label": "Thu 12/31",
-      "hi": 38,
-      "lo": 27,
-      "snow": 22.0,
-      "rain": 1.51,
+      "hi": 36,
+      "lo": 28,
+      "snow": 13.64,
+      "rain": 1.18,
       "slr": 9,
-      "meltSwePitched": 0.0383,
-      "meltSweFlat": 0.0206,
+      "meltSwePitched": 0.0477,
+      "meltSweFlat": 0.0257,
       "snowLevel": "3,900\u20136,900",
       "cond": "Heavy wet snow + mix",
       "ros": true
@@ -213,43 +213,43 @@
     {
       "date": "2027-01-01",
       "label": "Fri 1/1",
-      "hi": 30,
-      "lo": 21,
-      "snow": 14.73,
+      "hi": 28,
+      "lo": 13,
+      "snow": 23.73,
       "rain": 0.0,
       "slr": 11,
-      "meltSwePitched": 0.0097,
-      "meltSweFlat": 0.0041,
-      "snowLevel": "3,000\u20134,700",
+      "meltSwePitched": 0.0022,
+      "meltSweFlat": 0.0012,
+      "snowLevel": "3,200\u20134,700",
       "cond": "Heavy snow",
       "ros": false
     },
     {
       "date": "2027-01-02",
       "label": "Sat 1/2",
-      "hi": 30,
-      "lo": 17,
-      "snow": 0.91,
-      "rain": 0.0,
-      "slr": 11,
-      "meltSwePitched": 0.0354,
-      "meltSweFlat": 0.0206,
-      "snowLevel": "1,100\u20133,000",
-      "cond": "Light snow",
-      "ros": false
+      "hi": 34,
+      "lo": 10,
+      "snow": 4.44,
+      "rain": 0.22,
+      "slr": 9,
+      "meltSwePitched": 0.0176,
+      "meltSweFlat": 0.0097,
+      "snowLevel": "900\u20133,200",
+      "cond": "Rain-on-snow / mix",
+      "ros": true
     },
     {
       "date": "2027-01-03",
       "label": "Sun 1/3",
-      "hi": 35,
-      "lo": 20,
-      "snow": 0.82,
-      "rain": 3.06,
+      "hi": 34,
+      "lo": 24,
+      "snow": 16.16,
+      "rain": 1.95,
       "slr": 9,
-      "meltSwePitched": 0.0451,
-      "meltSweFlat": 0.025,
+      "meltSwePitched": 0.0167,
+      "meltSweFlat": 0.0077,
       "snowLevel": "2,000\u20136,100",
-      "cond": "Rain-on-snow / mix",
+      "cond": "Heavy wet snow + mix",
       "ros": true
     }
   ],
@@ -287,40 +287,40 @@
     "peak_gust_mph": 7
   },
   "summary": {
-    "total_snow_in": 47.7,
-    "total_rain_in": 8.67,
-    "ros_days": 5,
-    "peak_rain_in": 3.06,
-    "peak_rain_label": "Sun 1/3",
+    "total_snow_in": 70.22,
+    "total_rain_in": 8.84,
+    "ros_days": 6,
+    "peak_rain_in": 4.03,
+    "peak_rain_label": "Wed 12/30",
     "pitched": {
       "current_psf": 4.4,
       "current_pct_pf": 4.2,
-      "current_lbs": 8138,
+      "current_lbs": 8187,
       "current_status": "SAFE",
-      "peak_psf": 58.0,
-      "peak_pct_pf": 55.3,
-      "peak_lbs": 107389,
+      "peak_psf": 69.7,
+      "peak_pct_pf": 66.4,
+      "peak_lbs": 128933,
       "peak_status": "CLEAR ROOF",
       "peak_label": "Sun 1/3",
       "peak_date": "2027-01-03",
-      "peak_psf_no_melt": 61.9,
+      "peak_psf_no_melt": 73.5,
       "peak_status_no_melt": "CLEAR ROOF",
-      "total_melt_psf": 3.9
+      "total_melt_psf": 3.8
     },
     "flat": {
       "current_psf": 5.3,
       "current_pct_pf": 5.0,
-      "current_lbs": 9769,
+      "current_lbs": 9792,
       "current_status": "SAFE",
-      "peak_psf": 65.0,
-      "peak_pct_pf": 61.9,
-      "peak_lbs": 120299,
+      "peak_psf": 77.9,
+      "peak_pct_pf": 74.2,
+      "peak_lbs": 144154,
       "peak_status": "CLEAR ROOF",
       "peak_label": "Sun 1/3",
       "peak_date": "2027-01-03",
-      "peak_psf_no_melt": 67.3,
+      "peak_psf_no_melt": 80.2,
       "peak_status_no_melt": "CLEAR ROOF",
-      "total_melt_psf": 2.3
+      "total_melt_psf": 2.2
     }
   }
 }
