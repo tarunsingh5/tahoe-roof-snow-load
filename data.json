@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T12:42:29-08:00",
-  "updated_display": "Thu, Dec 24, 2026 (12:42 PM PST)",
+  "updated_at": "2026-12-24T13:52:17-08:00",
+  "updated_display": "Thu, Dec 24, 2026 (1:52 PM PST)",
   "property": {
     "title": "Meyers / South Lake Tahoe Home",
     "subtitle": "Meyers / South Lake Tahoe, CA 96150 \u00b7 2,286 sq ft, 2-story, built 2004, ~4:12\u20135:12 comp shingle",
@@ -29,11 +29,11 @@
   },
   "ice_dam_watch": {
     "badge": "Right-Eave Icicles (10\u201320\")",
-    "summary": "10:14 AM Dec 24 photos show shaded upper right-eave icicles thickened overnight to ~10\u201320\" (heaviest near rear-right corner), ~4\u201310\" along the front porch edge, and ~4\u201310\" reformed on the sunny left eave after overnight freeze. Re-check after tonight's snow and Sat Dec 26 rain-on-snow."
+    "summary": "1:48 PM vs. 10:14 AM Dec 24 photos show afternoon sun completely cleared left-eave icicles and thinned porch icicles to ~2\u20136\", while the shaded upper right eave still holds dense ~10\u201320\" icicles (heaviest near rear-right corner & above right upstairs window). Watch closely as tonight's storm and Sat Dec 26 rain-on-snow arrive."
   },
   "photo_baseline": {
-    "badge": "Thu, Dec 24 \u00b7 10:14 AM PST",
-    "header_chip": "Photo-Refined (10:14 AM PST)",
+    "badge": "Thu, Dec 24 \u00b7 1:48 PM PST",
+    "header_chip": "Photo-Refined (1:48 PM PST)",
     "bullets": [
       {
         "label": "Roof geometry:",
@@ -41,15 +41,15 @@
       },
       {
         "label": "Snow coverage & depth:",
-        "text": "100% continuous ~4\u20138\" settled snow blanket across both slopes and porch roof with zero bare shingles and zero sliding (neighbor's green ribbed metal roof shed ~80% of its lower slope)."
+        "text": "Settled to ~3\u20136\" on the sunny left slope (first small bare shingle spot opening near upper ridge) and ~4\u20137\" continuous blanket on the shaded right slope and porch with zero sliding (neighbor's green metal roof now ~80\u201385% bare on lower slope)."
       },
       {
-        "label": "Sun vs. shade behavior:",
-        "text": "Morning sun warming the driveway and left slope; shaded upper-right slope remains cold with uniform snow and no visible melt channels."
+        "label": "Sun vs. shade melt:",
+        "text": "Warm afternoon sun cleared nearly all left-eave icicles and thinned front-porch icicles to ~2\u20136\", confirming active daytime solar melt before tonight's storm."
       },
       {
         "label": "Icicles / ice-dam watch:",
-        "text": "Shaded upper right-eave icicles thickened overnight to ~10\u201320\" (heaviest near rear-right corner), plus ~4\u201310\" along the front porch edge and ~4\u201310\" reformed on the left eave. Watch closely through Dec 24\u201326 storms."
+        "text": "Shaded upper right eave remains the primary watch zone, holding ~10\u201320\" icicles with no visible melt channels. Re-check after tonight's snow and Sat Dec 26 rain-on-snow."
       }
     ]
   },
@@ -106,8 +106,8 @@
       "snow": 0.0,
       "rain": 0.0,
       "slr": 9,
-      "meltSwePitched": 0.1146,
-      "meltSweFlat": 0.0668,
+      "meltSwePitched": 0.086,
+      "meltSweFlat": 0.0501,
       "snowLevel": "Dry",
       "cond": "Dry (rem. day)",
       "ros": false
@@ -117,7 +117,7 @@
       "label": "Fri 12/25",
       "hi": 36,
       "lo": 24,
-      "snow": 4.85,
+      "snow": 5.63,
       "rain": 0.0,
       "slr": 9,
       "meltSwePitched": 0.0341,
@@ -287,40 +287,40 @@
     "peak_gust_mph": 7
   },
   "summary": {
-    "total_snow_in": 70.69,
+    "total_snow_in": 71.47,
     "total_rain_in": 9.16,
     "ros_days": 6,
     "peak_rain_in": 4.03,
     "peak_rain_label": "Wed 12/30",
     "pitched": {
-      "current_psf": 4.6,
-      "current_pct_pf": 4.3,
-      "current_lbs": 8421,
+      "current_psf": 4.7,
+      "current_pct_pf": 4.5,
+      "current_lbs": 8696,
       "current_status": "SAFE",
-      "peak_psf": 71.6,
-      "peak_pct_pf": 68.2,
-      "peak_lbs": 132537,
+      "peak_psf": 72.2,
+      "peak_pct_pf": 68.8,
+      "peak_lbs": 133563,
       "peak_status": "CLEAR ROOF",
       "peak_label": "Sun 1/3",
       "peak_date": "2027-01-03",
-      "peak_psf_no_melt": 75.4,
+      "peak_psf_no_melt": 75.8,
       "peak_status_no_melt": "CLEAR ROOF",
-      "total_melt_psf": 3.7
+      "total_melt_psf": 3.6
     },
     "flat": {
-      "current_psf": 5.4,
-      "current_pct_pf": 5.1,
-      "current_lbs": 9939,
+      "current_psf": 5.5,
+      "current_pct_pf": 5.2,
+      "current_lbs": 10100,
       "current_status": "SAFE",
-      "peak_psf": 80.0,
-      "peak_pct_pf": 76.2,
-      "peak_lbs": 147989,
+      "peak_psf": 80.5,
+      "peak_pct_pf": 76.7,
+      "peak_lbs": 148983,
       "peak_status": "CLEAR ROOF",
       "peak_label": "Sun 1/3",
       "peak_date": "2027-01-03",
-      "peak_psf_no_melt": 82.2,
+      "peak_psf_no_melt": 82.6,
       "peak_status_no_melt": "CLEAR ROOF",
-      "total_melt_psf": 2.2
+      "total_melt_psf": 2.1
     }
   }
 }
