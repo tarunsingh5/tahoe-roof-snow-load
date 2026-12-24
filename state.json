@@ -7,10 +7,10 @@
   "last_processed_imap_uid": 907947,
   "last_email_sent_date": "2026-12-24",
   "latest_photo_observation": {
-    "badge": "Thu, Dec 24 \u00b7 10:14 AM PST",
-    "header_chip": "Photo-Refined (10:14 AM PST)",
+    "badge": "Thu, Dec 24 \u00b7 1:48 PM PST",
+    "header_chip": "Photo-Refined (1:48 PM PST)",
     "ice_badge": "Right-Eave Icicles (10\u201320\")",
-    "ice_summary": "10:14 AM Dec 24 photos show shaded upper right-eave icicles thickened overnight to ~10\u201320\" (heaviest near rear-right corner), ~4\u201310\" along the front porch edge, and ~4\u201310\" reformed on the sunny left eave after overnight freeze. Re-check after tonight's snow and Sat Dec 26 rain-on-snow.",
+    "ice_summary": "1:48 PM vs. 10:14 AM Dec 24 photos show afternoon sun completely cleared left-eave icicles and thinned porch icicles to ~2\u20136\", while the shaded upper right eave still holds dense ~10\u201320\" icicles (heaviest near rear-right corner & above right upstairs window). Watch closely as tonight's storm and Sat Dec 26 rain-on-snow arrive.",
     "bullets": [
       {
         "label": "Roof geometry:",
@@ -18,15 +18,15 @@
       },
       {
         "label": "Snow coverage & depth:",
-        "text": "100% continuous ~4\u20138\" settled snow blanket across both slopes and porch roof with zero bare shingles and zero sliding (neighbor's green ribbed metal roof shed ~80% of its lower slope)."
+        "text": "Settled to ~3\u20136\" on the sunny left slope (first small bare shingle spot opening near upper ridge) and ~4\u20137\" continuous blanket on the shaded right slope and porch with zero sliding (neighbor's green metal roof now ~80\u201385% bare on lower slope)."
       },
       {
-        "label": "Sun vs. shade behavior:",
-        "text": "Morning sun warming the driveway and left slope; shaded upper-right slope remains cold with uniform snow and no visible melt channels."
+        "label": "Sun vs. shade melt:",
+        "text": "Warm afternoon sun cleared nearly all left-eave icicles and thinned front-porch icicles to ~2\u20136\", confirming active daytime solar melt before tonight's storm."
       },
       {
         "label": "Icicles / ice-dam watch:",
-        "text": "Shaded upper right-eave icicles thickened overnight to ~10\u201320\" (heaviest near rear-right corner), plus ~4\u201310\" along the front porch edge and ~4\u201310\" reformed on the left eave. Watch closely through Dec 24\u201326 storms."
+        "text": "Shaded upper right eave remains the primary watch zone, holding ~10\u201320\" icicles with no visible melt channels. Re-check after tonight's snow and Sat Dec 26 rain-on-snow."
       }
     ]
   },
