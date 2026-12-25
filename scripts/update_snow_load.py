@@ -269,15 +269,22 @@ def build_summary(
     for mode in ("pitched", "flat"):
         series = compute_series(forecast_days, base_swe_flat, mode, footprint_sqft, base_psf_override, include_melt=True)
         no_melt_series = compute_series(forecast_days, base_swe_flat, mode, footprint_sqft, base_psf_override, include_melt=False)
-        curr = series[0]
+        now_swe = (base_psf_override / PSF_PER_IN_WATER) if base_psf_override is not None else (base_swe_flat * SCENARIOS[mode]["snow"])
+        now_psf = max(0.0, now_swe * PSF_PER_IN_WATER)
+        now_pct_pf = (now_psf / DESIGN_PF) * 100.0
+        now_lbs = round(now_psf * footprint_sqft)
+        now_status = classify_status(now_psf)
+        eod = series[0]
         peak = max(series, key=lambda x: x["cumPsf"])
         peak_no_melt = max(no_melt_series, key=lambda x: x["cumPsf"])
         total_melt_psf = round(sum(x["meltPsf"] for x in series), 1)
         summary[mode] = {
-            "current_psf": round(curr["cumPsf"], 1),
-            "current_pct_pf": round(curr["pctPf"], 1),
-            "current_lbs": curr["totalLbs"],
-            "current_status": curr["status"],
+            "current_psf": round(now_psf, 1),
+            "current_pct_pf": round(now_pct_pf, 1),
+            "current_lbs": now_lbs,
+            "current_status": now_status,
+            "today_eod_psf": round(eod["cumPsf"], 1),
+            "today_eod_status": eod["status"],
             "peak_psf": round(peak["cumPsf"], 1),
             "peak_pct_pf": round(peak["pctPf"], 1),
             "peak_lbs": peak["totalLbs"],
@@ -1248,15 +1255,22 @@ def render_email(data: dict[str, Any], dashboard_url: str) -> tuple[str, str, st
         adjustment_lines.append(f"Latest Photo Baseline: {photo['badge']}")
     adjustments_text = "\n".join(adjustment_lines)
 
+    p_eod_note = ""
+    if pitched.get("today_eod_psf") is not None and abs(pitched["today_eod_psf"] - pitched["current_psf"]) >= 0.1:
+        p_eod_note = f" (end of today: {pitched['today_eod_psf']:.1f} psf)"
+    f_eod_note = ""
+    if flat.get("today_eod_psf") is not None and abs(flat["today_eod_psf"] - flat["current_psf"]) >= 0.1:
+        f_eod_note = f" (end of today: {flat['today_eod_psf']:.1f} psf)"
+
     plain = (
         f"Tahoe Roof Snow Load Report — {data['updated_display']}\n"
         f"Meyers / South Lake Tahoe Home (~6,300 ft)\n"
         f"{'-' * 52}\n\n"
         f"CURRENT LOAD\n"
         f"  Pitched Roof (0.90 / 0.75): {pitched['current_psf']:.1f} psf "
-        f"({pitched['current_pct_pf']:.1f}% of 105 psf est. Pf, ~{pitched['current_lbs']:,} lbs) — {pitched['current_status']}\n"
+        f"({pitched['current_pct_pf']:.1f}% of 105 psf est. Pf, ~{pitched['current_lbs']:,} lbs) — {pitched['current_status']}{p_eod_note}\n"
         f"  Ground / Flat (1.00 / 0.80): {flat['current_psf']:.1f} psf "
-        f"({flat['current_pct_pf']:.1f}% of 105 psf est. Pf, ~{flat['current_lbs']:,} lbs) — {flat['current_status']}\n\n"
+        f"({flat['current_pct_pf']:.1f}% of 105 psf est. Pf, ~{flat['current_lbs']:,} lbs) — {flat['current_status']}{f_eod_note}\n\n"
         + (f"{adjustments_text}\n\n" if adjustments_text else "")
         + f"PEAK 10-DAY PROJECTION (melt-adjusted)\n"
         f"  Pitched Peak: {pitched['peak_psf']:.1f} psf on {pitched['peak_label']} "
@@ -1280,6 +1294,16 @@ def render_email(data: dict[str, Any], dashboard_url: str) -> tuple[str, str, st
         adj_items = "".join(f"<li style='margin:3px 0;'>{e(line)}</li>" for line in adjustment_lines)
         adj_html = f"<div style='background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;padding:10px 14px;margin:14px 0;font-size:13px;color:#1e1b4b;'><ul style='margin:0;padding-left:18px;'>{adj_items}</ul></div>"
 
+    p_html_eod = (
+        f"<br><span style='color:#475569;font-size:10.5px;'>End of today: {pitched['today_eod_psf']:.1f} psf</span>"
+        if p_eod_note
+        else ""
+    )
+    f_html_eod = (
+        f"<br><span style='color:#475569;font-size:10.5px;'>End of today: {flat['today_eod_psf']:.1f} psf</span>"
+        if f_eod_note
+        else ""
+    )
     p_html_melt = (
         f"<br><span style='color:#0f766e;font-size:10.5px;'>No-melt: {pitched['peak_psf_no_melt']:.1f} psf (−{pitched['total_melt_psf']:.1f} psf melt)</span>"
         if pitched.get("total_melt_psf", 0) > 0
@@ -1313,13 +1337,13 @@ def render_email(data: dict[str, Any], dashboard_url: str) -> tuple[str, str, st
         <tbody>
           <tr>
             <td style="padding:8px 10px;border:1px solid #e2e8f0;"><strong>Pitched Roof</strong> (0.90 / 0.75)</td>
-            <td style="padding:8px 10px;border:1px solid #e2e8f0;text-align:right;"><strong>{pitched['current_psf']:.1f} psf</strong><br><span style="color:#64748b;font-size:11px;">{pitched['current_pct_pf']:.1f}% P<sub>f</sub> · ~{pitched['current_lbs']:,} lbs</span></td>
+            <td style="padding:8px 10px;border:1px solid #e2e8f0;text-align:right;"><strong>{pitched['current_psf']:.1f} psf</strong><br><span style="color:#64748b;font-size:11px;">{pitched['current_pct_pf']:.1f}% P<sub>f</sub> · ~{pitched['current_lbs']:,} lbs</span>{p_html_eod}</td>
             <td style="padding:8px 10px;border:1px solid #e2e8f0;text-align:right;"><strong>{pitched['peak_psf']:.1f} psf</strong><br><span style="color:#64748b;font-size:11px;">{e(pitched['peak_label'])} · ~{pitched['peak_lbs']:,} lbs</span>{p_html_melt}</td>
             <td style="padding:8px 10px;border:1px solid #e2e8f0;font-weight:700;color:{status_color};">{e(pitched['peak_status'])}</td>
           </tr>
           <tr style="background:#f8fafc;">
             <td style="padding:8px 10px;border:1px solid #e2e8f0;"><strong>Ground / Flat</strong> (1.00 / 0.80)</td>
-            <td style="padding:8px 10px;border:1px solid #e2e8f0;text-align:right;"><strong>{flat['current_psf']:.1f} psf</strong><br><span style="color:#64748b;font-size:11px;">{flat['current_pct_pf']:.1f}% P<sub>f</sub> · ~{flat['current_lbs']:,} lbs</span></td>
+            <td style="padding:8px 10px;border:1px solid #e2e8f0;text-align:right;"><strong>{flat['current_psf']:.1f} psf</strong><br><span style="color:#64748b;font-size:11px;">{flat['current_pct_pf']:.1f}% P<sub>f</sub> · ~{flat['current_lbs']:,} lbs</span>{f_html_eod}</td>
             <td style="padding:8px 10px;border:1px solid #e2e8f0;text-align:right;"><strong>{flat['peak_psf']:.1f} psf</strong><br><span style="color:#64748b;font-size:11px;">{e(flat['peak_label'])} · ~{flat['peak_lbs']:,} lbs</span>{f_html_melt}</td>
             <td style="padding:8px 10px;border:1px solid #e2e8f0;font-weight:700;">{e(flat['peak_status'])}</td>
           </tr>

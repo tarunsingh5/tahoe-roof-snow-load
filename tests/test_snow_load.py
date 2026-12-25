@@ -216,6 +216,25 @@ class TestSnowLoadPhysicsAndBaseline(unittest.TestCase):
         self.assertGreaterEqual(summary["pitched"]["peak_psf_no_melt"], summary["pitched"]["peak_psf"])
         self.assertGreater(summary["pitched"]["total_melt_psf"], 0.0)
 
+    def test_build_summary_separates_right_now_from_today_eod(self) -> None:
+        # Base SWE 1.359" flat -> 6.36 psf pitched right now; afternoon melt removes 0.1092" -> 5.79 psf EOD
+        days_melt = [
+            {"date": "2026-12-25", "label": "Fri 12/25", "snow": 0.0, "rain": 0.0, "slr": 10, "hi": 35, "lo": 23, "meltSwePitched": 0.1092, "meltSweFlat": 0.0655},
+        ]
+        s1 = usl.build_summary(days_melt, 1.359, 1850)
+        self.assertEqual(s1["pitched"]["current_psf"], 6.4)
+        self.assertEqual(s1["pitched"]["today_eod_psf"], 5.8)
+        self.assertEqual(s1["flat"]["current_psf"], 7.1)
+        self.assertEqual(s1["flat"]["today_eod_psf"], 6.7)
+
+        # Remaining afternoon storm snow increases EOD relative to right-now load
+        days_storm = [
+            {"date": "2026-12-25", "label": "Fri 12/25", "snow": 5.0, "rain": 0.0, "slr": 10, "hi": 30, "lo": 20, "meltSwePitched": 0.0, "meltSweFlat": 0.0},
+        ]
+        s2 = usl.build_summary(days_storm, 1.0, 1850)
+        self.assertEqual(s2["pitched"]["current_psf"], 4.7)
+        self.assertEqual(s2["pitched"]["today_eod_psf"], 7.0)
+
 
 class TestSeasonalGate(unittest.TestCase):
     def test_active_season_nov_through_apr(self) -> None:
