@@ -100,6 +100,23 @@
   </header>
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- View Switcher: Forecast | History -->
+    <nav class="flex flex-wrap items-center justify-between gap-2" aria-label="Dashboard views">
+      <div class="inline-flex p-1 bg-white rounded-xl border border-slate-200 shadow-sm">
+        <button id="tabBtnForecast" type="button"
+          class="scenario-btn-active px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap">
+          Forecast
+        </button>
+        <button id="tabBtnHistory" type="button"
+          class="scenario-btn-inactive px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5">
+          <span>History &amp; Swings</span>
+          <span id="historyCountBadge" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700 tabular-nums">0</span>
+        </button>
+      </div>
+      <span id="tabSubtitleHint" class="text-xs text-slate-500"></span>
+    </nav>
+
+    <div id="forecastView" class="space-y-6">
     <!-- Dynamic Scenario Alert Banner -->
     <div id="alertBanner" class="rounded-xl border px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm">
     </div>
@@ -177,6 +194,9 @@
         <div class="mt-3 w-full bg-slate-100 rounded-full h-2 overflow-hidden">
           <div id="peakBar" class="h-full rounded-full transition-all duration-300"></div>
         </div>
+        <button id="peakTrendBtn" type="button"
+          class="hidden mt-2 text-left text-[11px] font-medium text-slate-500 hover:text-slate-900 transition-colors cursor-pointer flex items-center justify-between gap-1 w-full tabular-nums">
+        </button>
       </div>
 
       <!-- 10-Day Forecast Storm Total -->
@@ -326,6 +346,100 @@
         </div>
       </div>
     </section>
+    </div>
+
+    <!-- History & Model Swings Tab View -->
+    <div id="historyView" class="hidden space-y-6">
+      <!-- Card 1: Peak Projection Trend Chart -->
+      <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">10-Day Peak Projection Over Recent Runs</h2>
+            <p id="historyChartSubtitle" class="text-xs text-slate-500 mt-0.5">
+              Tracks how model runs have shifted the projected peak load vs. actual current roof load. Respects the Pitched / Flat toggle above.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 tabular-nums">
+              24h Range: <strong id="histRange24h">—</strong>
+            </span>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 tabular-nums">
+              Highest Run: <strong id="histMaxRun">—</strong>
+            </span>
+            <span id="histLatestDeltaPill" class="px-2.5 py-1 rounded-lg border font-semibold tabular-nums">—</span>
+          </div>
+        </div>
+        <div class="relative h-72 sm:h-80 w-full">
+          <canvas id="historyTrendChart"></canvas>
+        </div>
+      </section>
+
+      <!-- Card 2: "What Changed?" Run-to-Run Diff -->
+      <section id="historyCompareCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">What Changed? Run-to-Run Comparison</h2>
+            <p class="text-xs text-slate-500">Compare any two snapshots to see which forecast days drove the load swing.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <label class="text-slate-500 font-medium" for="comparePrevSelect">From</label>
+            <select id="comparePrevSelect" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+            <span class="text-slate-400">→</span>
+            <label class="text-slate-500 font-medium" for="compareCurrSelect">To</label>
+            <select id="compareCurrSelect" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+          </div>
+        </div>
+        <div class="px-5 py-3.5 bg-slate-50/70 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div id="compareReasonBanner" class="text-xs sm:text-sm text-slate-800 font-medium"></div>
+          <div class="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+            <span id="comparePeakDelta" class="px-2.5 py-1 rounded-full font-bold bg-slate-200 text-slate-800">Peak Δ —</span>
+            <span id="compareSnowDelta" class="px-2.5 py-1 rounded-full font-semibold bg-sky-100 text-sky-900">Snow Δ —</span>
+            <span id="compareRainDelta" class="px-2.5 py-1 rounded-full font-semibold bg-amber-100 text-amber-900">Rain Δ —</span>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-xs sm:text-sm">
+            <thead class="bg-slate-50 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
+              <tr>
+                <th class="px-4 py-2.5 text-left">Forecast Day</th>
+                <th class="px-3 py-2.5 text-right">Snow (in)</th>
+                <th class="px-3 py-2.5 text-right">Snow Δ</th>
+                <th class="px-3 py-2.5 text-right">Rain (in)</th>
+                <th class="px-3 py-2.5 text-right">Rain Δ</th>
+                <th class="px-4 py-2.5 text-left">Notes</th>
+              </tr>
+            </thead>
+            <tbody id="compareDiffTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Card 3: Compact Run Timeline -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Run Timeline</h2>
+            <p class="text-xs text-slate-500">Tap any row to inspect what changed compared to the previous run.</p>
+          </div>
+          <span id="historyTimelineCount" class="text-xs font-semibold text-slate-500 tabular-nums"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-xs sm:text-sm">
+            <thead class="bg-slate-50 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
+              <tr>
+                <th class="px-4 py-2.5 text-left">Run Time</th>
+                <th class="px-3 py-2.5 text-right">Current</th>
+                <th class="px-3 py-2.5 text-right">10-Day Peak</th>
+                <th class="px-3 py-2.5 text-right">Δ vs Prev</th>
+                <th class="px-3 py-2.5 text-right">10d Snow / Rain</th>
+                <th class="px-4 py-2.5 text-left">What Changed</th>
+              </tr>
+            </thead>
+            <tbody id="historyLogBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
   </main>
 
   <script>
@@ -408,6 +522,12 @@
     let includeMelt = true;   // Default to melt-adjusted projection (with no-melt upper bound shown)
     let roofFootprint = 1850;
     let chartInstance = null;
+    let activeTab = 'forecast'; // 'forecast' | 'history'
+    let HISTORY_ENTRIES = [];
+    let LIVE_HISTORY_ENTRY = null;
+    let historyChartInstance = null;
+    let compareCurrIdx = null;
+    let comparePrevIdx = null;
 
     function escapeHtml(value) {
       return String(value ?? '')
@@ -1048,7 +1168,7 @@
       try {
         if (reloadSnapshot) {
           try {
-            await loadSnapshotData();
+            await Promise.allSettled([loadSnapshotData(), loadHistoryData()]);
             renderStations();
           } catch (err) {
             console.warn('Snapshot reload skipped:', err);
@@ -1084,6 +1204,7 @@
               updated_at: now.toISOString(),
               updated_display: formatPacificDisplay(now)
             };
+            LIVE_HISTORY_ENTRY = buildLiveHistoryEntry(APP_DATA, now);
             usingFallbackData = false;
             dataSourceMode = 'live';
             updatedAny = true;
@@ -1107,6 +1228,8 @@
         if (updatedAny || reloadSnapshot) {
           renderMeta();
           updateDashboard();
+          renderPeakTrendPill();
+          renderHistoryView(reloadSnapshot);
         }
       } finally {
         isRefreshingLive = false;
@@ -1657,9 +1780,549 @@
       });
     }
 
+    function computeHistoryDiffReasonJs(prevEntry, currEntry) {
+      if (!prevEntry) return { reason: 'Initial recorded baseline', tag: 'initial' };
+      if (currEntry.reset_active && !prevEntry.reset_active) {
+        return { reason: 'Snow-removal baseline reset applied', tag: 'reset' };
+      }
+
+      const deltaPeak = Number(currEntry.pitched_peak || 0) - Number(prevEntry.pitched_peak || 0);
+      const prevDays = prevEntry.days || {};
+      const currDays = currEntry.days || {};
+      const drivers = [];
+
+      for (const [dateStr, c] of Object.entries(currDays)) {
+        const label = String(c.label || dateStr);
+        const cSnow = Number(c.snow || 0);
+        const cRain = Number(c.rain || 0);
+        if (!(dateStr in prevDays)) {
+          if (cSnow >= 1.0 || cRain >= 0.25) {
+            const impact = cSnow / 10 + cRain * 0.75;
+            const parts = [];
+            if (cSnow >= 1.0) parts.push(`+${cSnow.toFixed(1)}" snow`);
+            if (cRain >= 0.25) parts.push(`+${cRain.toFixed(2)}" rain`);
+            drivers.push({ impact, text: `New ${label}: ${parts.join(' & ')}` });
+          }
+          continue;
+        }
+        const p = prevDays[dateStr];
+        const dSnow = cSnow - Number(p.snow || 0);
+        const dRain = cRain - Number(p.rain || 0);
+        const impact = Math.abs(dSnow) / 10 + Math.abs(dRain) * 0.75;
+        if (impact >= 0.12) {
+          const parts = [];
+          if (Math.abs(dSnow) >= 0.8) parts.push(`${dSnow >= 0 ? '+' : ''}${dSnow.toFixed(1)}" snow`);
+          if (Math.abs(dRain) >= 0.10) parts.push(`${dRain >= 0 ? '+' : ''}${dRain.toFixed(2)}" rain`);
+          if (parts.length > 0) drivers.push({ impact, text: `${label} ${parts.join(' & ')}` });
+        }
+      }
+
+      const dBase = Number(currEntry.base_swe_flat || 0) - Number(prevEntry.base_swe_flat || 0);
+      if (Math.abs(dBase) >= 0.15) {
+        drivers.push({ impact: Math.abs(dBase) * 0.9, text: `Base SWE ${dBase >= 0 ? '+' : ''}${dBase.toFixed(2)}"` });
+      }
+
+      drivers.sort((a, b) => b.impact - a.impact);
+      let reason;
+      if (drivers.length > 0) {
+        reason = drivers.slice(0, 3).map(d => d.text).join('; ');
+      } else if (Math.abs(deltaPeak) < 1.0) {
+        reason = 'Minimal change (steady forecast)';
+      } else {
+        reason = 'Gradual multi-day forecast / melt adjustment';
+      }
+
+      let tag = 'steady';
+      if (Math.abs(deltaPeak) >= 8.0) tag = 'major_shift';
+      else if (Math.abs(deltaPeak) >= 2.5) tag = 'shift';
+      return { reason, tag };
+    }
+
+    function buildLiveHistoryEntry(appData, nowDate) {
+      const pSeries = computeSeries('pitched', true);
+      const pNoMelt = computeSeries('pitched', false);
+      const fSeries = computeSeries('flat', true);
+      if (pSeries.length === 0) return null;
+      const pCurr = pSeries[0];
+      const pPeak = pSeries.reduce((a, b) => b.cumPsf > a.cumPsf ? b : a, pSeries[0]);
+      const pPeakNM = pNoMelt.reduce((a, b) => b.cumPsf > a.cumPsf ? b : a, pNoMelt[0]);
+      const fCurr = fSeries[0];
+      const fPeak = fSeries.reduce((a, b) => b.cumPsf > a.cumPsf ? b : a, fSeries[0]);
+      const daysMap = {};
+      let totalSnow = 0;
+      let totalRain = 0;
+      let rosDays = 0;
+      for (const d of (appData.forecast_days || [])) {
+        if (!d.date) continue;
+        const snow = Number(d.snow || 0);
+        const rain = Number(d.rain || 0);
+        totalSnow += snow;
+        totalRain += rain;
+        if (d.ros) rosDays += 1;
+        daysMap[d.date] = {
+          label: String(d.label || d.date),
+          snow: Number(snow.toFixed(2)),
+          rain: Number(rain.toFixed(2)),
+          hi: Math.round(Number(d.hi ?? 32)),
+          lo: Math.round(Number(d.lo ?? 20))
+        };
+      }
+
+      const prev = HISTORY_ENTRIES.length > 0 ? HISTORY_ENTRIES[HISTORY_ENTRIES.length - 1] : null;
+      const fmt = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Los_Angeles',
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit'
+      });
+      const entry = {
+        ts: nowDate.toISOString(),
+        label: `Live (${fmt.format(nowDate)})`,
+        is_live: true,
+        base_swe_flat: Number(Number(appData.base_swe_flat || 0).toFixed(3)),
+        pitched_current: Number(pCurr.cumPsf.toFixed(1)),
+        pitched_peak: Number(pPeak.cumPsf.toFixed(1)),
+        pitched_peak_no_melt: Number(pPeakNM.cumPsf.toFixed(1)),
+        pitched_peak_label: pPeak.label,
+        pitched_peak_status: getStatusInfo(pPeak.cumPsf).label,
+        flat_current: Number(fCurr.cumPsf.toFixed(1)),
+        flat_peak: Number(fPeak.cumPsf.toFixed(1)),
+        flat_peak_label: fPeak.label,
+        total_snow_in: Number(totalSnow.toFixed(2)),
+        total_rain_in: Number(totalRain.toFixed(2)),
+        ros_days: rosDays,
+        reset_active: Boolean(appData.reset_info && appData.reset_info.last_reset_at),
+        days: daysMap
+      };
+      entry.delta_pitched_peak = prev ? Number((entry.pitched_peak - Number(prev.pitched_peak || 0)).toFixed(1)) : null;
+      const { reason, tag } = computeHistoryDiffReasonJs(prev, entry);
+      entry.delta_reason = reason;
+      entry.tag = tag;
+      return entry;
+    }
+
+    function getEffectiveHistoryEntries() {
+      const base = Array.isArray(HISTORY_ENTRIES) ? [...HISTORY_ENTRIES] : [];
+      if (LIVE_HISTORY_ENTRY) {
+        const last = base[base.length - 1];
+        const lastTs = last ? Date.parse(last.ts || '') : 0;
+        const liveTs = Date.parse(LIVE_HISTORY_ENTRY.ts || '');
+        if (!last || (!Number.isNaN(liveTs) && liveTs > lastTs + 60000)) {
+          base.push(LIVE_HISTORY_ENTRY);
+        }
+      }
+      return base;
+    }
+
+    async function loadHistoryData() {
+      try {
+        const res = await fetch(`./history.json?v=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return false;
+        const json = await res.json();
+        if (json && Array.isArray(json.entries)) {
+          HISTORY_ENTRIES = json.entries;
+          return true;
+        }
+      } catch (err) {
+        console.warn('History file unavailable:', err);
+      }
+      return false;
+    }
+
+    function getHistoryPeak(entry) {
+      return scenario === 'flat' ? Number(entry.flat_peak || 0) : Number(entry.pitched_peak || 0);
+    }
+
+    function getHistoryCurr(entry) {
+      return scenario === 'flat' ? Number(entry.flat_current || 0) : Number(entry.pitched_current || 0);
+    }
+
+    function formatDeltaText(val, unit = 'psf') {
+      if (val === null || val === undefined || Number.isNaN(Number(val))) return '—';
+      const num = Number(val);
+      if (Math.abs(num) < 0.05) return `0.0 ${unit}`;
+      return `${num > 0 ? '+' : ''}${num.toFixed(1)} ${unit}`;
+    }
+
+    function getTagBadgeHtml(tag) {
+      if (tag === 'physics') return '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 border border-indigo-200 text-[10px] font-bold uppercase mr-1">Model</span>';
+      if (tag === 'reset') return '<span class="px-1.5 py-0.5 rounded bg-teal-100 text-teal-800 border border-teal-200 text-[10px] font-bold uppercase mr-1">Reset</span>';
+      if (tag === 'major_shift') return '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200 text-[10px] font-bold uppercase mr-1">Big Swing</span>';
+      return '';
+    }
+
+    function renderPeakTrendPill() {
+      const entries = getEffectiveHistoryEntries();
+      const countBadge = document.getElementById('historyCountBadge');
+      if (countBadge) {
+        if (entries.length > 0) {
+          countBadge.textContent = `${entries.length} runs`;
+          countBadge.classList.remove('hidden');
+        } else {
+          countBadge.classList.add('hidden');
+        }
+      }
+
+      const btn = document.getElementById('peakTrendBtn');
+      if (!btn) return;
+      if (entries.length < 2) {
+        btn.classList.add('hidden');
+        return;
+      }
+
+      const latest = entries[entries.length - 1];
+      const prev = entries[entries.length - 2];
+      const delta = getHistoryPeak(latest) - getHistoryPeak(prev);
+      const cutoff = Date.now() - 24 * 3600 * 1000;
+      const recent24 = entries.filter(e => {
+        const t = Date.parse(e.ts || '');
+        return !Number.isNaN(t) && t >= cutoff;
+      });
+      const rangeSet = recent24.length >= 2 ? recent24 : entries.slice(-8);
+      const peaks = rangeSet.map(getHistoryPeak);
+      const mn = Math.min(...peaks);
+      const mx = Math.max(...peaks);
+
+      const prevShort = String(prev.label || '').replace(/^[^·]*·\s*/, '') || 'prev';
+      let arrow = '→';
+      let colorCls = 'text-slate-600';
+      if (delta <= -0.5) {
+        arrow = '▼';
+        colorCls = 'text-emerald-700';
+      } else if (delta >= 0.5) {
+        arrow = '▲';
+        colorCls = 'text-amber-700';
+      }
+      const deltaStr = `${arrow} ${delta > 0 ? '+' : ''}${delta.toFixed(1)} psf`;
+      btn.innerHTML = `<span class="truncate"><strong class="${colorCls}">${escapeHtml(deltaStr)}</strong> vs ${escapeHtml(prevShort)} · 24h: ${mn.toFixed(0)}–${mx.toFixed(0)} psf</span><span class="text-sky-600 font-semibold shrink-0">History →</span>`;
+      btn.classList.remove('hidden');
+    }
+
+    function setActiveTab(tab) {
+      activeTab = tab === 'history' ? 'history' : 'forecast';
+      const isHist = activeTab === 'history';
+      document.getElementById('forecastView').classList.toggle('hidden', isHist);
+      document.getElementById('historyView').classList.toggle('hidden', !isHist);
+      document.getElementById('tabBtnForecast').className = (!isHist ? 'scenario-btn-active' : 'scenario-btn-inactive') +
+        ' px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap';
+      document.getElementById('tabBtnHistory').className = (isHist ? 'scenario-btn-active' : 'scenario-btn-inactive') +
+        ' px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5';
+      const hint = document.getElementById('tabSubtitleHint');
+      if (hint) {
+        hint.textContent = isHist
+          ? 'Comparing saved GitHub runs & live forecast snapshots'
+          : '';
+      }
+      if (isHist) {
+        renderHistoryView(false);
+      }
+    }
+
+    function renderHistoryChart(entries) {
+      const canvas = document.getElementById('historyTrendChart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const { monitorThreshold, clearThreshold } = getParams();
+
+      const labels = entries.map(e => e.label || e.ts);
+      const peakData = entries.map(e => getHistoryPeak(e));
+      const currData = entries.map(e => getHistoryCurr(e));
+      const monitorLine = entries.map(() => monitorThreshold);
+      const clearLine = entries.map(() => clearThreshold);
+
+      if (historyChartInstance) {
+        historyChartInstance.destroy();
+      }
+
+      const scenColor = scenario === 'flat' ? '#0284c7' : '#059669';
+      const scenFill = scenario === 'flat' ? 'rgba(2, 132, 199, 0.12)' : 'rgba(5, 150, 105, 0.12)';
+      const maxVal = Math.max(...peakData, clearThreshold + 10, 60);
+
+      historyChartInstance = new Chart(ctx, {
+        data: {
+          labels,
+          datasets: [
+            {
+              type: 'line',
+              label: `10-Day Projected Peak (${scenario === 'flat' ? 'Flat' : 'Pitched'})`,
+              data: peakData,
+              borderColor: scenColor,
+              backgroundColor: scenFill,
+              borderWidth: 2.75,
+              fill: true,
+              tension: 0.22,
+              pointRadius: entries.map(e => e.tag === 'major_shift' || e.tag === 'physics' || e.is_live ? 6 : 4),
+              pointBackgroundColor: entries.map(e => e.tag === 'physics' ? '#6366f1' : (e.tag === 'major_shift' ? '#e11d48' : scenColor)),
+              pointBorderColor: '#ffffff',
+              pointBorderWidth: 1.5
+            },
+            {
+              type: 'line',
+              label: 'Current Load at Run Time',
+              data: currData,
+              borderColor: '#64748b',
+              borderWidth: 2,
+              pointRadius: 2.5,
+              fill: false,
+              tension: 0.2
+            },
+            {
+              type: 'line',
+              label: `Monitor (${Math.round(monitorThreshold)} psf)`,
+              data: monitorLine,
+              borderColor: '#f59e0b',
+              borderWidth: 1.5,
+              borderDash: [6, 5],
+              pointRadius: 0,
+              fill: false
+            },
+            {
+              type: 'line',
+              label: `Clear Roof (${Math.round(clearThreshold)} psf)`,
+              data: clearLine,
+              borderColor: '#e11d48',
+              borderWidth: 1.5,
+              borderDash: [6, 5],
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { boxWidth: 12, font: { size: 11, weight: '500' } }
+            },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              padding: 12,
+              cornerRadius: 10,
+              callbacks: {
+                title: items => {
+                  const e = entries[items[0].dataIndex];
+                  return `${e.label}`;
+                },
+                label: item => {
+                  if (item.datasetIndex > 1) return null;
+                  return ` ${item.dataset.label}: ${Number(item.raw).toFixed(1)} psf`;
+                },
+                afterBody: items => {
+                  const idx = items[0].dataIndex;
+                  const e = entries[idx];
+                  const prev = idx > 0 ? entries[idx - 1] : null;
+                  const lines = [];
+                  if (prev) {
+                    const d = getHistoryPeak(e) - getHistoryPeak(prev);
+                    lines.push(` Shift vs prev: ${d > 0 ? '+' : ''}${d.toFixed(1)} psf`);
+                  }
+                  if (e.delta_reason) lines.push(` Driver: ${e.delta_reason}`);
+                  lines.push(` 10d Totals: ${Number(e.total_snow_in || 0).toFixed(1)}" snow · ${Number(e.total_rain_in || 0).toFixed(2)}" rain`);
+                  return lines;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { font: { size: 10 }, maxRotation: 30, autoSkip: true, maxTicksLimit: 10 }
+            },
+            y: {
+              beginAtZero: true,
+              suggestedMax: Math.ceil(maxVal / 10) * 10 + 10,
+              title: { display: true, text: 'Roof Load (psf)', font: { size: 11, weight: '600' } },
+              grid: { color: '#e2e8f0' }
+            }
+          }
+        }
+      });
+    }
+
+    function renderHistoryComparison(entries) {
+      const prevSel = document.getElementById('comparePrevSelect');
+      const currSel = document.getElementById('compareCurrSelect');
+      const banner = document.getElementById('compareReasonBanner');
+      const tbody = document.getElementById('compareDiffTableBody');
+      if (!prevSel || !currSel || !banner || !tbody) return;
+
+      if (entries.length < 2) {
+        banner.textContent = 'Need at least two recorded runs to compare changes.';
+        tbody.innerHTML = '';
+        return;
+      }
+
+      if (compareCurrIdx === null || compareCurrIdx >= entries.length) compareCurrIdx = entries.length - 1;
+      if (comparePrevIdx === null || comparePrevIdx >= entries.length) comparePrevIdx = Math.max(0, compareCurrIdx - 1);
+
+      const optsHtml = entries.map((e, idx) =>
+        `<option value="${idx}">${escapeHtml(e.label)} (${getHistoryPeak(e).toFixed(1)} psf)</option>`
+      ).join('');
+      prevSel.innerHTML = optsHtml;
+      currSel.innerHTML = optsHtml;
+      prevSel.value = String(comparePrevIdx);
+      currSel.value = String(compareCurrIdx);
+
+      const prev = entries[comparePrevIdx];
+      const curr = entries[compareCurrIdx];
+      const dPeak = getHistoryPeak(curr) - getHistoryPeak(prev);
+      const dSnow = Number(curr.total_snow_in || 0) - Number(prev.total_snow_in || 0);
+      const dRain = Number(curr.total_rain_in || 0) - Number(prev.total_rain_in || 0);
+
+      const peakPill = document.getElementById('comparePeakDelta');
+      peakPill.textContent = `Peak Δ ${formatDeltaText(dPeak)}`;
+      peakPill.className = 'px-2.5 py-1 rounded-full font-bold ' + (
+        dPeak <= -0.5 ? 'bg-emerald-100 text-emerald-800' : (dPeak >= 0.5 ? 'bg-rose-100 text-rose-800' : 'bg-slate-200 text-slate-800')
+      );
+      document.getElementById('compareSnowDelta').textContent = `Snow Δ ${dSnow > 0 ? '+' : ''}${dSnow.toFixed(1)}"`;
+      document.getElementById('compareRainDelta').textContent = `Rain Δ ${dRain > 0 ? '+' : ''}${dRain.toFixed(2)}"`;
+
+      // Use stored explicit note when comparing adjacent runs, otherwise compute fresh diff reason
+      const useStored = (compareCurrIdx === comparePrevIdx + 1) && curr.delta_reason;
+      const reasonObj = useStored
+        ? { reason: curr.delta_reason, tag: curr.tag }
+        : computeHistoryDiffReasonJs(prev, curr);
+      banner.innerHTML = `${getTagBadgeHtml(reasonObj.tag)}${escapeHtml(reasonObj.reason)}`;
+
+      const prevDays = prev.days || {};
+      const currDays = curr.days || {};
+      const allDates = Array.from(new Set([...Object.keys(prevDays), ...Object.keys(currDays)])).sort();
+      const rows = [];
+      for (const dateStr of allDates) {
+        const p = prevDays[dateStr];
+        const c = currDays[dateStr];
+        const lbl = (c && c.label) || (p && p.label) || dateStr;
+        if (c && !p) {
+          if (c.snow >= 0.2 || c.rain >= 0.05) {
+            rows.push(`
+              <tr class="bg-sky-50/50">
+                <td class="px-4 py-2 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(lbl)}</td>
+                <td class="px-3 py-2 text-right tabular-nums">${Number(c.snow).toFixed(1)}"</td>
+                <td class="px-3 py-2 text-right tabular-nums text-sky-700 font-semibold">new</td>
+                <td class="px-3 py-2 text-right tabular-nums">${Number(c.rain).toFixed(2)}"</td>
+                <td class="px-3 py-2 text-right tabular-nums text-sky-700 font-semibold">new</td>
+                <td class="px-4 py-2 text-xs text-sky-800 font-medium">Entered 10-day window</td>
+              </tr>`);
+          }
+          continue;
+        }
+        if (p && !c) continue;
+        const dS = Number(c.snow || 0) - Number(p.snow || 0);
+        const dR = Number(c.rain || 0) - Number(p.rain || 0);
+        if (Math.abs(dS) < 0.3 && Math.abs(dR) < 0.05) continue;
+        const sCls = dS > 0.3 ? 'text-amber-700 font-semibold' : (dS < -0.3 ? 'text-emerald-700 font-semibold' : 'text-slate-400');
+        const rCls = dR > 0.05 ? 'text-amber-700 font-semibold' : (dR < -0.05 ? 'text-emerald-700 font-semibold' : 'text-slate-400');
+        const note = (Math.abs(dS) >= 8 || Math.abs(dR) >= 0.75) ? 'Major model revision' : (Math.abs(dS) >= 2 || Math.abs(dR) >= 0.2 ? 'Notable shift' : 'Minor tweak');
+        rows.push(`
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-2 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(lbl)}</td>
+            <td class="px-3 py-2 text-right tabular-nums text-slate-700">${Number(p.snow).toFixed(1)}" → <strong>${Number(c.snow).toFixed(1)}"</strong></td>
+            <td class="px-3 py-2 text-right tabular-nums ${sCls}">${dS > 0 ? '+' : ''}${dS.toFixed(1)}"</td>
+            <td class="px-3 py-2 text-right tabular-nums text-slate-700">${Number(p.rain).toFixed(2)}" → <strong>${Number(c.rain).toFixed(2)}"</strong></td>
+            <td class="px-3 py-2 text-right tabular-nums ${rCls}">${dR > 0 ? '+' : ''}${dR.toFixed(2)}"</td>
+            <td class="px-4 py-2 text-xs text-slate-500">${escapeHtml(note)}</td>
+          </tr>`);
+      }
+
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-4 text-center text-xs text-slate-500">No significant day-by-day precipitation shifts between these two runs.</td></tr>';
+      } else {
+        tbody.innerHTML = rows.join('');
+      }
+    }
+
+    function renderHistoryTimeline(entries) {
+      const tbody = document.getElementById('historyLogBody');
+      const countEl = document.getElementById('historyTimelineCount');
+      if (!tbody) return;
+      if (countEl) countEl.textContent = `${entries.length} snapshots`;
+
+      const rev = [...entries].map((e, idx) => ({ e, idx })).reverse();
+      tbody.innerHTML = rev.map(({ e, idx }) => {
+        const prev = idx > 0 ? entries[idx - 1] : null;
+        const delta = prev ? (getHistoryPeak(e) - getHistoryPeak(prev)) : null;
+        const dCls = delta === null ? 'text-slate-400' : (delta <= -0.5 ? 'text-emerald-700 font-bold' : (delta >= 0.5 ? 'text-amber-700 font-bold' : 'text-slate-500'));
+        const isSelected = idx === compareCurrIdx;
+        const rowBg = isSelected ? 'bg-sky-50/70' : (e.is_live ? 'bg-emerald-50/40' : 'hover:bg-slate-50');
+        const st = getStatusInfo(getHistoryPeak(e));
+        return `
+          <tr data-hist-idx="${idx}" class="${rowBg} cursor-pointer transition-colors">
+            <td class="px-4 py-2.5 font-semibold text-slate-900 whitespace-nowrap">
+              ${escapeHtml(e.label)}
+              ${e.is_live ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase">Live</span>' : ''}
+            </td>
+            <td class="px-3 py-2.5 text-right tabular-nums text-slate-700 whitespace-nowrap">${getHistoryCurr(e).toFixed(1)} psf</td>
+            <td class="px-3 py-2.5 text-right tabular-nums font-bold text-slate-900 whitespace-nowrap">
+              ${getHistoryPeak(e).toFixed(1)} psf
+              <span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold ${st.badgeCls}">${st.label}</span>
+            </td>
+            <td class="px-3 py-2.5 text-right tabular-nums whitespace-nowrap ${dCls}">${delta === null ? '—' : formatDeltaText(delta)}</td>
+            <td class="px-3 py-2.5 text-right tabular-nums text-slate-600 whitespace-nowrap">${Number(e.total_snow_in || 0).toFixed(1)}" / ${Number(e.total_rain_in || 0).toFixed(2)}"</td>
+            <td class="px-4 py-2.5 text-xs text-slate-600">${getTagBadgeHtml(e.tag)}${escapeHtml(e.delta_reason || '—')}</td>
+          </tr>`;
+      }).join('');
+
+      tbody.querySelectorAll('tr[data-hist-idx]').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const idx = Number(tr.getAttribute('data-hist-idx'));
+          compareCurrIdx = idx;
+          comparePrevIdx = Math.max(0, idx - 1);
+          renderHistoryComparison(entries);
+          renderHistoryTimeline(entries);
+          const card = document.getElementById('historyCompareCard');
+          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+      });
+    }
+
+    function renderHistoryView(resetCompare = false) {
+      const entries = getEffectiveHistoryEntries();
+      if (resetCompare || compareCurrIdx === null || compareCurrIdx >= entries.length) {
+        compareCurrIdx = Math.max(0, entries.length - 1);
+        comparePrevIdx = Math.max(0, compareCurrIdx - 1);
+      }
+
+      if (entries.length > 0) {
+        const cutoff = Date.now() - 24 * 3600 * 1000;
+        const recent24 = entries.filter(e => {
+          const t = Date.parse(e.ts || '');
+          return !Number.isNaN(t) && t >= cutoff;
+        });
+        const rangeSet = recent24.length >= 2 ? recent24 : entries;
+        const peaks = rangeSet.map(getHistoryPeak);
+        document.getElementById('histRange24h').textContent = `${Math.min(...peaks).toFixed(1)}–${Math.max(...peaks).toFixed(1)} psf`;
+        const maxEntry = entries.reduce((a, b) => getHistoryPeak(b) > getHistoryPeak(a) ? b : a, entries[0]);
+        document.getElementById('histMaxRun').textContent = `${getHistoryPeak(maxEntry).toFixed(1)} psf (${maxEntry.label})`;
+
+        const latest = entries[entries.length - 1];
+        const prev = entries.length >= 2 ? entries[entries.length - 2] : null;
+        const pill = document.getElementById('histLatestDeltaPill');
+        if (prev) {
+          const d = getHistoryPeak(latest) - getHistoryPeak(prev);
+          pill.textContent = `Latest: ${formatDeltaText(d)}`;
+          pill.className = 'px-2.5 py-1 rounded-lg border font-semibold tabular-nums ' + (
+            d <= -0.5 ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : (d >= 0.5 ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-slate-100 border-slate-200 text-slate-700')
+          );
+        } else {
+          pill.textContent = '1 run recorded';
+          pill.className = 'px-2.5 py-1 rounded-lg border font-semibold tabular-nums bg-slate-100 border-slate-200 text-slate-700';
+        }
+      }
+
+      if (activeTab === 'history' && entries.length > 0) {
+        renderHistoryChart(entries);
+        renderHistoryComparison(entries);
+        renderHistoryTimeline(entries);
+      }
+    }
+
     async function initDashboard() {
       try {
-        await loadSnapshotData();
+        await Promise.allSettled([loadSnapshotData(), loadHistoryData()]);
       } catch (err) {
         console.warn('Using embedded fallback data.json baseline:', err);
       }
@@ -1667,6 +2330,7 @@
       renderMeta();
       renderStations();
       updateDashboard();
+      renderPeakTrendPill();
       setInterval(renderUpdatedTimestamp, 60000);
 
       // Automatically refresh live Open-Meteo + NWS Reno forecast on every page load
@@ -1677,10 +2341,14 @@
     document.getElementById('btnPitched').addEventListener('click', () => {
       scenario = 'pitched';
       updateDashboard();
+      renderPeakTrendPill();
+      if (activeTab === 'history') renderHistoryView(false);
     });
     document.getElementById('btnFlat').addEventListener('click', () => {
       scenario = 'flat';
       updateDashboard();
+      renderPeakTrendPill();
+      if (activeTab === 'history') renderHistoryView(false);
     });
     document.getElementById('btnMeltOn').addEventListener('click', () => {
       includeMelt = true;
@@ -1696,6 +2364,25 @@
     });
     document.getElementById('btnRefreshLive').addEventListener('click', () => {
       refreshLiveForecast(true);
+    });
+    document.getElementById('tabBtnForecast').addEventListener('click', () => {
+      setActiveTab('forecast');
+    });
+    document.getElementById('tabBtnHistory').addEventListener('click', () => {
+      setActiveTab('history');
+    });
+    document.getElementById('peakTrendBtn').addEventListener('click', () => {
+      setActiveTab('history');
+    });
+    document.getElementById('comparePrevSelect').addEventListener('change', (e) => {
+      comparePrevIdx = Number(e.target.value);
+      renderHistoryComparison(getEffectiveHistoryEntries());
+    });
+    document.getElementById('compareCurrSelect').addEventListener('change', (e) => {
+      compareCurrIdx = Number(e.target.value);
+      const entries = getEffectiveHistoryEntries();
+      renderHistoryComparison(entries);
+      renderHistoryTimeline(entries);
     });
 
     // Init

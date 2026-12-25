@@ -430,5 +430,85 @@ class TestEmailScheduleGuard(unittest.TestCase):
         self.assertFalse(send)
 
 
+class TestForecastHistory(unittest.TestCase):
+    def test_diff_reason_variants(self) -> None:
+        base = {
+            "base_swe_flat": 1.0,
+            "pitched_peak": 56.0,
+            "reset_active": False,
+            "days": {
+                "2026-12-31": {"label": "Thu 12/31", "snow": 13.6, "rain": 1.18},
+                "2027-01-01": {"label": "Fri 1/1", "snow": 23.7, "rain": 0.0},
+            },
+        }
+        # Initial entry
+        r0, t0 = usl.compute_history_diff_reason(None, base)
+        self.assertEqual(t0, "initial")
+        self.assertIn("Initial", r0)
+
+        # Explicit physics note
+        rp, tp = usl.compute_history_diff_reason(base, base, explicit_note="Model upgrade")
+        self.assertEqual((rp, tp), ("Model upgrade", "physics"))
+
+        # Reset active
+        reset_curr = {**base, "reset_active": True}
+        rr, tr = usl.compute_history_diff_reason(base, reset_curr)
+        self.assertEqual(tr, "reset")
+        self.assertIn("reset", rr.lower())
+
+        # Major storm drop + new Day 10
+        drop_curr = {
+            "base_swe_flat": 1.0,
+            "pitched_peak": 24.0,
+            "reset_active": False,
+            "days": {
+                "2026-12-31": {"label": "Thu 12/31", "snow": 4.2, "rain": 1.03},
+                "2027-01-01": {"label": "Fri 1/1", "snow": 10.8, "rain": 0.0},
+                "2027-01-03": {"label": "Sun 1/3", "snow": 5.5, "rain": 0.4},
+            },
+        }
+        rd, td = usl.compute_history_diff_reason(base, drop_curr)
+        self.assertEqual(td, "major_shift")
+        self.assertIn("Fri 1/1 -12.9\" snow", rd)
+        self.assertIn("New Sun 1/3", rd)
+
+        # Steady forecast
+        rs, ts = usl.compute_history_diff_reason(base, {**base, "pitched_peak": 56.2})
+        self.assertEqual(ts, "steady")
+        self.assertIn("Minimal", rs)
+
+    def test_append_history_dedupes_and_caps(self) -> None:
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmpdir:
+            hp = Path(tmpdir) / "history.json"
+            sample = {
+                "updated_at": "2026-12-24T10:00:00-08:00",
+                "base_swe_flat": 1.1,
+                "reset_info": {"last_reset_at": None},
+                "forecast_days": [{"date": "2026-12-25", "label": "Fri 12/25", "snow": 5.0, "rain": 0.0, "hi": 34, "lo": 20}],
+                "summary": {
+                    "total_snow_in": 5.0,
+                    "total_rain_in": 0.0,
+                    "ros_days": 0,
+                    "pitched": {"current_psf": 5.0, "peak_psf": 7.5, "peak_psf_no_melt": 7.8, "peak_label": "Fri 12/25", "peak_status": "SAFE"},
+                    "flat": {"current_psf": 5.7, "peak_psf": 8.4, "peak_label": "Fri 12/25"},
+                },
+            }
+            usl.append_history_entry(hp, sample, max_entries=3)
+            # Same timestamp should replace rather than duplicate
+            usl.append_history_entry(hp, {**sample, "base_swe_flat": 1.2}, max_entries=3)
+            hist = json.loads(hp.read_text(encoding="utf-8"))
+            self.assertEqual(len(hist["entries"]), 1)
+            self.assertEqual(hist["entries"][0]["base_swe_flat"], 1.2)
+
+            # Adding 3 more timestamps enforces max_entries=3
+            for hr in (11, 12, 13):
+                usl.append_history_entry(hp, {**sample, "updated_at": f"2026-12-24T{hr:02d}:00:00-08:00"}, max_entries=3)
+            hist = json.loads(hp.read_text(encoding="utf-8"))
+            self.assertEqual(len(hist["entries"]), 3)
+            self.assertEqual(hist["entries"][0]["ts"], "2026-12-24T11:00:00-08:00")
+            self.assertEqual(hist["entries"][-1]["ts"], "2026-12-24T13:00:00-08:00")
+
+
 if __name__ == "__main__":
     unittest.main()

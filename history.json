@@ -1,0 +1,1292 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "ts": "2026-12-23T12:00:00-08:00",
+      "label": "Dec 23 \u00b7 12:00 PM",
+      "base_swe_flat": 1.2,
+      "pitched_current": 5.6,
+      "pitched_peak": 47.8,
+      "pitched_peak_no_melt": 47.8,
+      "pitched_peak_label": "Sat 1/2",
+      "pitched_peak_status": "SAFE",
+      "flat_current": 6.2,
+      "flat_peak": 52.8,
+      "flat_peak_label": "Sat 1/2",
+      "total_snow_in": 66.72,
+      "total_rain_in": 2.2,
+      "ros_days": 4,
+      "reset_active": false,
+      "days": {
+        "2026-12-23": {
+          "label": "Wed 12/23",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 36,
+          "lo": 7
+        },
+        "2026-12-24": {
+          "label": "Thu 12/24",
+          "snow": 0.95,
+          "rain": 0.0,
+          "hi": 39,
+          "lo": 24
+        },
+        "2026-12-25": {
+          "label": "Fri 12/25",
+          "snow": 4.98,
+          "rain": 0.02,
+          "hi": 38,
+          "lo": 21
+        },
+        "2026-12-26": {
+          "label": "Sat 12/26",
+          "snow": 5.5,
+          "rain": 1.34,
+          "hi": 41,
+          "lo": 23
+        },
+        "2026-12-27": {
+          "label": "Sun 12/27",
+          "snow": 0.23,
+          "rain": 0.0,
+          "hi": 33,
+          "lo": 14
+        },
+        "2026-12-28": {
+          "label": "Mon 12/28",
+          "snow": 1.17,
+          "rain": 0.0,
+          "hi": 38,
+          "lo": 13
+        },
+        "2026-12-29": {
+          "label": "Tue 12/29",
+          "snow": 10.8,
+          "rain": 0.02,
+          "hi": 39,
+          "lo": 21
+        },
+        "2026-12-30": {
+          "label": "Wed 12/30",
+          "snow": 16.16,
+          "rain": 0.3,
+          "hi": 40,
+          "lo": 29
+        },
+        "2026-12-31": {
+          "label": "Thu 12/31",
+          "snow": 3.74,
+          "rain": 0.03,
+          "hi": 40,
+          "lo": 30
+        },
+        "2027-01-01": {
+          "label": "Fri 1/1",
+          "snow": 17.99,
+          "rain": 0.3,
+          "hi": 39,
+          "lo": 30
+        },
+        "2027-01-02": {
+          "label": "Sat 1/2",
+          "snow": 5.2,
+          "rain": 0.19,
+          "hi": 39,
+          "lo": 25
+        }
+      },
+      "delta_pitched_peak": null,
+      "delta_reason": "Initial recorded baseline",
+      "tag": "initial"
+    },
+    {
+      "ts": "2026-12-23T14:33:36-08:00",
+      "label": "Dec 23 \u00b7 2:33 PM",
+      "base_swe_flat": 1.0,
+      "pitched_current": 4.7,
+      "pitched_peak": 55.3,
+      "pitched_peak_no_melt": 55.3,
+      "pitched_peak_label": "Fri 1/1",
+      "pitched_peak_status": "MONITOR",
+      "flat_current": 5.2,
+      "flat_peak": 60.7,
+      "flat_peak_label": "Fri 1/1",
+      "total_snow_in": 72.8,
+      "total_rain_in": 4.5,
+      "ros_days": 3,
+      "reset_active": false,
+      "days": {
+        "2026-12-23": {
+          "label": "Wed 12/23",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 32,
+          "lo": 1
+        },
+        "2026-12-24": {
+          "label": "Thu 12/24",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 38,
+          "lo": 27
+        },
+        "2026-12-25": {
+          "label": "Fri 12/25",
+          "snow": 4.89,
+          "rain": 0.01,
+          "hi": 34,
+          "lo": 16
+        },
+        "2026-12-26": {
+          "label": "Sat 12/26",
+          "snow": 10.17,
+          "rain": 0.68,
+          "hi": 35,
+          "lo": 16
+        },
+        "2026-12-27": {
+          "label": "Sun 12/27",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 37,
+          "lo": 14
+        },
+        "2026-12-28": {
+          "label": "Mon 12/28",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 38,
+          "lo": 20
+        },
+        "2026-12-29": {
+          "label": "Tue 12/29",
+          "snow": 5.31,
+          "rain": 0.2,
+          "hi": 33,
+          "lo": 25
+        },
+        "2026-12-30": {
+          "label": "Wed 12/30",
+          "snow": 4.75,
+          "rain": 3.61,
+          "hi": 37,
+          "lo": 30
+        },
+        "2026-12-31": {
+          "label": "Thu 12/31",
+          "snow": 31.27,
+          "rain": 0.0,
+          "hi": 31,
+          "lo": 26
+        },
+        "2027-01-01": {
+          "label": "Fri 1/1",
+          "snow": 16.41,
+          "rain": 0.0,
+          "hi": 26,
+          "lo": 11
+        },
+        "2027-01-02": {
+          "label": "Sat 1/2",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 29,
+          "lo": 6
+        }
+      },
+      "delta_pitched_peak": 7.5,
+      "delta_reason": "Wed 12/30 -11.4\" snow & +3.31\" rain; Thu 12/31 +27.5\" snow; Sat 12/26 +4.7\" snow & -0.66\" rain",
+      "tag": "shift"
+    },
+    {
+      "ts": "2026-12-23T15:32:23-08:00",
+      "label": "Dec 23 \u00b7 3:32 PM",
+      "base_swe_flat": 1.0,
+      "pitched_current": 4.6,
+      "pitched_peak": 52.3,
+      "pitched_peak_no_melt": 55.4,
+      "pitched_peak_label": "Fri 1/1",
+      "pitched_peak_status": "MONITOR",
+      "flat_current": 5.2,
+      "flat_peak": 59.0,
+      "flat_peak_label": "Fri 1/1",
+      "total_snow_in": 68.23,
+      "total_rain_in": 4.37,
+      "ros_days": 4,
+      "reset_active": false,
+      "days": {
+        "2026-12-23": {
+          "label": "Wed 12/23",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 33,
+          "lo": 1
+        },
+        "2026-12-24": {
+          "label": "Thu 12/24",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 38,
+          "lo": 25
+        },
+        "2026-12-25": {
+          "label": "Fri 12/25",
+          "snow": 4.89,
+          "rain": 0.01,
+          "hi": 34,
+          "lo": 18
+        },
+        "2026-12-26": {
+          "label": "Sat 12/26",
+          "snow": 10.17,
+          "rain": 0.68,
+          "hi": 35,
+          "lo": 18
+        },
+        "2026-12-27": {
+          "label": "Sun 12/27",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 36,
+          "lo": 14
+        },
+        "2026-12-28": {
+          "label": "Mon 12/28",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 39,
+          "lo": 20
+        },
+        "2026-12-29": {
+          "label": "Tue 12/29",
+          "snow": 4.0,
+          "rain": 0.34,
+          "hi": 34,
+          "lo": 19
+        },
+        "2026-12-30": {
+          "label": "Wed 12/30",
+          "snow": 12.2,
+          "rain": 2.78,
+          "hi": 35,
+          "lo": 30
+        },
+        "2026-12-31": {
+          "label": "Thu 12/31",
+          "snow": 20.56,
+          "rain": 0.56,
+          "hi": 37,
+          "lo": 25
+        },
+        "2027-01-01": {
+          "label": "Fri 1/1",
+          "snow": 16.41,
+          "rain": 0.0,
+          "hi": 30,
+          "lo": 12
+        },
+        "2027-01-02": {
+          "label": "Sat 1/2",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 31,
+          "lo": 9
+        }
+      },
+      "delta_pitched_peak": -3.0,
+      "delta_reason": "Thu 12/31 -10.7\" snow & +0.56\" rain; Wed 12/30 +7.4\" snow & -0.83\" rain; Tue 12/29 -1.3\" snow & +0.14\" rain",
+      "tag": "shift"
+    },
+    {
+      "ts": "2026-12-23T20:24:30-08:00",
+      "label": "Dec 23 \u00b7 8:24 PM",
+      "base_swe_flat": 1.1,
+      "pitched_current": 5.1,
+      "pitched_peak": 38.5,
+      "pitched_peak_no_melt": 41.8,
+      "pitched_peak_label": "Fri 1/1",
+      "pitched_peak_status": "SAFE",
+      "flat_current": 5.7,
+      "flat_peak": 43.9,
+      "flat_peak_label": "Fri 1/1",
+      "total_snow_in": 45.82,
+      "total_rain_in": 3.6,
+      "ros_days": 4,
+      "reset_active": false,
+      "days": {
+        "2026-12-23": {
+          "label": "Wed 12/23",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 32,
+          "lo": 1
+        },
+        "2026-12-24": {
+          "label": "Thu 12/24",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 38,
+          "lo": 25
+        },
+        "2026-12-25": {
+          "label": "Fri 12/25",
+          "snow": 5.12,
+          "rain": 0.0,
+          "hi": 34,
+          "lo": 18
+        },
+        "2026-12-26": {
+          "label": "Sat 12/26",
+          "snow": 10.56,
+          "rain": 0.76,
+          "hi": 35,
+          "lo": 18
+        },
+        "2026-12-27": {
+          "label": "Sun 12/27",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 36,
+          "lo": 14
+        },
+        "2026-12-28": {
+          "label": "Mon 12/28",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 39,
+          "lo": 20
+        },
+        "2026-12-29": {
+          "label": "Tue 12/29",
+          "snow": 1.28,
+          "rain": 0.16,
+          "hi": 34,
+          "lo": 19
+        },
+        "2026-12-30": {
+          "label": "Wed 12/30",
+          "snow": 5.81,
+          "rain": 1.39,
+          "hi": 35,
+          "lo": 30
+        },
+        "2026-12-31": {
+          "label": "Thu 12/31",
+          "snow": 12.83,
+          "rain": 1.29,
+          "hi": 37,
+          "lo": 25
+        },
+        "2027-01-01": {
+          "label": "Fri 1/1",
+          "snow": 10.22,
+          "rain": 0.0,
+          "hi": 30,
+          "lo": 12
+        },
+        "2027-01-02": {
+          "label": "Sat 1/2",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 31,
+          "lo": 9
+        }
+      },
+      "delta_pitched_peak": -13.8,
+      "delta_reason": "Wed 12/30 -6.4\" snow & -1.39\" rain; Thu 12/31 -7.7\" snow & +0.73\" rain; Fri 1/1 -6.2\" snow",
+      "tag": "major_shift"
+    },
+    {
+      "ts": "2026-12-23T22:29:26-08:00",
+      "label": "Dec 23 \u00b7 10:29 PM",
+      "base_swe_flat": 1.1,
+      "pitched_current": 5.1,
+      "pitched_peak": 44.3,
+      "pitched_peak_no_melt": 48.1,
+      "pitched_peak_label": "Fri 1/1",
+      "pitched_peak_status": "MONITOR",
+      "flat_current": 5.7,
+      "flat_peak": 50.2,
+      "flat_peak_label": "Fri 1/1",
+      "total_snow_in": 39.41,
+      "total_rain_in": 6.29,
+      "ros_days": 3,
+      "reset_active": false,
+      "days": {
+        "2026-12-23": {
+          "label": "Wed 12/23",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 32,
+          "lo": 1
+        },
+        "2026-12-24": {
+          "label": "Thu 12/24",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 38,
+          "lo": 25
+        },
+        "2026-12-25": {
+          "label": "Fri 12/25",
+          "snow": 5.12,
+          "rain": 0.0,
+          "hi": 35,
+          "lo": 18
+        },
+        "2026-12-26": {
+          "label": "Sat 12/26",
+          "snow": 8.12,
+          "rain": 0.68,
+          "hi": 35,
+          "lo": 15
+        },
+        "2026-12-27": {
+          "label": "Sun 12/27",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 37,
+          "lo": 15
+        },
+        "2026-12-28": {
+          "label": "Mon 12/28",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 38,
+          "lo": 20
+        },
+        "2026-12-29": {
+          "label": "Tue 12/29",
+          "snow": 3.62,
+          "rain": 0.0,
+          "hi": 35,
+          "lo": 18
+        },
+        "2026-12-30": {
+          "label": "Wed 12/30",
+          "snow": 2.4,
+          "rain": 1.71,
+          "hi": 36,
+          "lo": 30
+        },
+        "2026-12-31": {
+          "label": "Thu 12/31",
+          "snow": 3.22,
+          "rain": 3.9,
+          "hi": 38,
+          "lo": 29
+        },
+        "2027-01-01": {
+          "label": "Fri 1/1",
+          "snow": 16.93,
+          "rain": 0.0,
+          "hi": 29,
+          "lo": 12
+        },
+        "2027-01-02": {
+          "label": "Sat 1/2",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 29,
+          "lo": 8
+        }
+      },
+      "delta_pitched_peak": 5.8,
+      "delta_reason": "Thu 12/31 -9.6\" snow & +2.61\" rain; Fri 1/1 +6.7\" snow; Wed 12/30 -3.4\" snow & +0.32\" rain",
+      "tag": "shift"
+    },
+    {
+      "ts": "2026-12-24T06:54:49-08:00",
+      "label": "Dec 24 \u00b7 6:54 AM",
+      "base_swe_flat": 1.1,
+      "pitched_current": 4.4,
+      "pitched_peak": 58.0,
+      "pitched_peak_no_melt": 61.9,
+      "pitched_peak_label": "Sun 1/3",
+      "pitched_peak_status": "CLEAR ROOF",
+      "flat_current": 5.3,
+      "flat_peak": 65.0,
+      "flat_peak_label": "Sun 1/3",
+      "total_snow_in": 47.7,
+      "total_rain_in": 8.67,
+      "ros_days": 5,
+      "reset_active": false,
+      "days": {
+        "2026-12-24": {
+          "label": "Thu 12/24",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 37,
+          "lo": 16
+        },
+        "2026-12-25": {
+          "label": "Fri 12/25",
+          "snow": 6.57,
+          "rain": 0.0,
+          "hi": 35,
+          "lo": 23
+        },
+        "2026-12-26": {
+          "label": "Sat 12/26",
+          "snow": 1.86,
+          "rain": 1.42,
+          "hi": 36,
+          "lo": 14
+        },
+        "2026-12-27": {
+          "label": "Sun 12/27",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 37,
+          "lo": 14
+        },
+        "2026-12-28": {
+          "label": "Mon 12/28",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 38,
+          "lo": 19
+        },
+        "2026-12-29": {
+          "label": "Tue 12/29",
+          "snow": 0.28,
+          "rain": 0.34,
+          "hi": 36,
+          "lo": 18
+        },
+        "2026-12-30": {
+          "label": "Wed 12/30",
+          "snow": 0.53,
+          "rain": 2.34,
+          "hi": 37,
+          "lo": 32
+        },
+        "2026-12-31": {
+          "label": "Thu 12/31",
+          "snow": 22.0,
+          "rain": 1.51,
+          "hi": 38,
+          "lo": 27
+        },
+        "2027-01-01": {
+          "label": "Fri 1/1",
+          "snow": 14.73,
+          "rain": 0.0,
+          "hi": 30,
+          "lo": 21
+        },
+        "2027-01-02": {
+          "label": "Sat 1/2",
+          "snow": 0.91,
+          "rain": 0.0,
+          "hi": 30,
+          "lo": 17
+        },
+        "2027-01-03": {
+          "label": "Sun 1/3",
+          "snow": 0.82,
+          "rain": 3.06,
+          "hi": 35,
+          "lo": 20
+        }
+      },
+      "delta_pitched_peak": 13.7,
+      "delta_reason": "Thu 12/31 +18.8\" snow & -2.39\" rain; New Sun 1/3: +3.06\" rain; Sat 12/26 -6.3\" snow & +0.74\" rain",
+      "tag": "major_shift"
+    },
+    {
+      "ts": "2026-12-24T10:20:54-08:00",
+      "label": "Dec 24 \u00b7 10:20 AM",
+      "base_swe_flat": 1.1,
+      "pitched_current": 4.4,
+      "pitched_peak": 69.7,
+      "pitched_peak_no_melt": 73.5,
+      "pitched_peak_label": "Sun 1/3",
+      "pitched_peak_status": "CLEAR ROOF",
+      "flat_current": 5.3,
+      "flat_peak": 77.9,
+      "flat_peak_label": "Sun 1/3",
+      "total_snow_in": 70.22,
+      "total_rain_in": 8.84,
+      "ros_days": 6,
+      "reset_active": false,
+      "days": {
+        "2026-12-24": {
+          "label": "Thu 12/24",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 39,
+          "lo": 16
+        },
+        "2026-12-25": {
+          "label": "Fri 12/25",
+          "snow": 7.13,
+          "rain": 0.0,
+          "hi": 35,
+          "lo": 23
+        },
+        "2026-12-26": {
+          "label": "Sat 12/26",
+          "snow": 3.2,
+          "rain": 1.22,
+          "hi": 34,
+          "lo": 14
+        },
+        "2026-12-27": {
+          "label": "Sun 12/27",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 36,
+          "lo": 13
+        },
+        "2026-12-28": {
+          "label": "Mon 12/28",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 38,
+          "lo": 19
+        },
+        "2026-12-29": {
+          "label": "Tue 12/29",
+          "snow": 1.56,
+          "rain": 0.24,
+          "hi": 35,
+          "lo": 17
+        },
+        "2026-12-30": {
+          "label": "Wed 12/30",
+          "snow": 0.36,
+          "rain": 4.03,
+          "hi": 36,
+          "lo": 33
+        },
+        "2026-12-31": {
+          "label": "Thu 12/31",
+          "snow": 13.64,
+          "rain": 1.18,
+          "hi": 36,
+          "lo": 28
+        },
+        "2027-01-01": {
+          "label": "Fri 1/1",
+          "snow": 23.73,
+          "rain": 0.0,
+          "hi": 28,
+          "lo": 13
+        },
+        "2027-01-02": {
+          "label": "Sat 1/2",
+          "snow": 4.44,
+          "rain": 0.22,
+          "hi": 34,
+          "lo": 10
+        },
+        "2027-01-03": {
+          "label": "Sun 1/3",
+          "snow": 16.16,
+          "rain": 1.95,
+          "hi": 34,
+          "lo": 24
+        }
+      },
+      "delta_pitched_peak": 11.7,
+      "delta_reason": "Sun 1/3 +15.3\" snow & -1.11\" rain; Wed 12/30 +1.69\" rain; Thu 12/31 -8.4\" snow & -0.33\" rain",
+      "tag": "major_shift"
+    },
+    {
+      "ts": "2026-12-24T12:42:29-08:00",
+      "label": "Dec 24 \u00b7 12:42 PM",
+      "base_swe_flat": 1.1,
+      "pitched_current": 4.6,
+      "pitched_peak": 71.6,
+      "pitched_peak_no_melt": 75.4,
+      "pitched_peak_label": "Sun 1/3",
+      "pitched_peak_status": "CLEAR ROOF",
+      "flat_current": 5.4,
+      "flat_peak": 80.0,
+      "flat_peak_label": "Sun 1/3",
+      "total_snow_in": 70.69,
+      "total_rain_in": 9.16,
+      "ros_days": 6,
+      "reset_active": false,
+      "days": {
+        "2026-12-24": {
+          "label": "Thu 12/24",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 39,
+          "lo": 16
+        },
+        "2026-12-25": {
+          "label": "Fri 12/25",
+          "snow": 4.85,
+          "rain": 0.0,
+          "hi": 36,
+          "lo": 24
+        },
+        "2026-12-26": {
+          "label": "Sat 12/26",
+          "snow": 5.95,
+          "rain": 1.54,
+          "hi": 34,
+          "lo": 14
+        },
+        "2026-12-27": {
+          "label": "Sun 12/27",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 36,
+          "lo": 13
+        },
+        "2026-12-28": {
+          "label": "Mon 12/28",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 38,
+          "lo": 19
+        },
+        "2026-12-29": {
+          "label": "Tue 12/29",
+          "snow": 1.56,
+          "rain": 0.24,
+          "hi": 35,
+          "lo": 17
+        },
+        "2026-12-30": {
+          "label": "Wed 12/30",
+          "snow": 0.36,
+          "rain": 4.03,
+          "hi": 36,
+          "lo": 33
+        },
+        "2026-12-31": {
+          "label": "Thu 12/31",
+          "snow": 13.64,
+          "rain": 1.18,
+          "hi": 36,
+          "lo": 28
+        },
+        "2027-01-01": {
+          "label": "Fri 1/1",
+          "snow": 23.73,
+          "rain": 0.0,
+          "hi": 28,
+          "lo": 13
+        },
+        "2027-01-02": {
+          "label": "Sat 1/2",
+          "snow": 4.44,
+          "rain": 0.22,
+          "hi": 34,
+          "lo": 10
+        },
+        "2027-01-03": {
+          "label": "Sun 1/3",
+          "snow": 16.16,
+          "rain": 1.95,
+          "hi": 34,
+          "lo": 24
+        }
+      },
+      "delta_pitched_peak": 1.9,
+      "delta_reason": "Sat 12/26 +2.8\" snow & +0.32\" rain; Fri 12/25 -2.3\" snow",
+      "tag": "steady"
+    },
+    {
+      "ts": "2026-12-24T13:52:17-08:00",
+      "label": "Dec 24 \u00b7 1:52 PM",
+      "base_swe_flat": 1.1,
+      "pitched_current": 4.7,
+      "pitched_peak": 72.2,
+      "pitched_peak_no_melt": 75.8,
+      "pitched_peak_label": "Sun 1/3",
+      "pitched_peak_status": "CLEAR ROOF",
+      "flat_current": 5.5,
+      "flat_peak": 80.5,
+      "flat_peak_label": "Sun 1/3",
+      "total_snow_in": 71.47,
+      "total_rain_in": 9.16,
+      "ros_days": 6,
+      "reset_active": false,
+      "days": {
+        "2026-12-24": {
+          "label": "Thu 12/24",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 39,
+          "lo": 16
+        },
+        "2026-12-25": {
+          "label": "Fri 12/25",
+          "snow": 5.63,
+          "rain": 0.0,
+          "hi": 36,
+          "lo": 24
+        },
+        "2026-12-26": {
+          "label": "Sat 12/26",
+          "snow": 5.95,
+          "rain": 1.54,
+          "hi": 34,
+          "lo": 14
+        },
+        "2026-12-27": {
+          "label": "Sun 12/27",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 36,
+          "lo": 13
+        },
+        "2026-12-28": {
+          "label": "Mon 12/28",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 38,
+          "lo": 19
+        },
+        "2026-12-29": {
+          "label": "Tue 12/29",
+          "snow": 1.56,
+          "rain": 0.24,
+          "hi": 35,
+          "lo": 17
+        },
+        "2026-12-30": {
+          "label": "Wed 12/30",
+          "snow": 0.36,
+          "rain": 4.03,
+          "hi": 36,
+          "lo": 33
+        },
+        "2026-12-31": {
+          "label": "Thu 12/31",
+          "snow": 13.64,
+          "rain": 1.18,
+          "hi": 36,
+          "lo": 28
+        },
+        "2027-01-01": {
+          "label": "Fri 1/1",
+          "snow": 23.73,
+          "rain": 0.0,
+          "hi": 28,
+          "lo": 13
+        },
+        "2027-01-02": {
+          "label": "Sat 1/2",
+          "snow": 4.44,
+          "rain": 0.22,
+          "hi": 34,
+          "lo": 10
+        },
+        "2027-01-03": {
+          "label": "Sun 1/3",
+          "snow": 16.16,
+          "rain": 1.95,
+          "hi": 34,
+          "lo": 24
+        }
+      },
+      "delta_pitched_peak": 0.6,
+      "delta_reason": "Minimal change (steady forecast)",
+      "tag": "steady"
+    },
+    {
+      "ts": "2026-12-24T14:11:17-08:00",
+      "label": "Dec 24 \u00b7 2:11 PM",
+      "base_swe_flat": 1.041,
+      "pitched_current": 4.6,
+      "pitched_peak": 55.4,
+      "pitched_peak_no_melt": 61.3,
+      "pitched_peak_label": "Sun 1/3",
+      "pitched_peak_status": "CLEAR ROOF",
+      "flat_current": 5.3,
+      "flat_peak": 67.9,
+      "flat_peak_label": "Sun 1/3",
+      "total_snow_in": 71.47,
+      "total_rain_in": 9.16,
+      "ros_days": 6,
+      "reset_active": false,
+      "days": {
+        "2026-12-24": {
+          "label": "Thu 12/24",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 39,
+          "lo": 16
+        },
+        "2026-12-25": {
+          "label": "Fri 12/25",
+          "snow": 5.63,
+          "rain": 0.0,
+          "hi": 36,
+          "lo": 24
+        },
+        "2026-12-26": {
+          "label": "Sat 12/26",
+          "snow": 5.95,
+          "rain": 1.54,
+          "hi": 34,
+          "lo": 14
+        },
+        "2026-12-27": {
+          "label": "Sun 12/27",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 36,
+          "lo": 13
+        },
+        "2026-12-28": {
+          "label": "Mon 12/28",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 38,
+          "lo": 19
+        },
+        "2026-12-29": {
+          "label": "Tue 12/29",
+          "snow": 1.56,
+          "rain": 0.24,
+          "hi": 35,
+          "lo": 17
+        },
+        "2026-12-30": {
+          "label": "Wed 12/30",
+          "snow": 0.36,
+          "rain": 4.03,
+          "hi": 36,
+          "lo": 33
+        },
+        "2026-12-31": {
+          "label": "Thu 12/31",
+          "snow": 13.64,
+          "rain": 1.18,
+          "hi": 36,
+          "lo": 28
+        },
+        "2027-01-01": {
+          "label": "Fri 1/1",
+          "snow": 23.73,
+          "rain": 0.0,
+          "hi": 28,
+          "lo": 13
+        },
+        "2027-01-02": {
+          "label": "Sat 1/2",
+          "snow": 4.44,
+          "rain": 0.22,
+          "hi": 34,
+          "lo": 10
+        },
+        "2027-01-03": {
+          "label": "Sun 1/3",
+          "snow": 16.16,
+          "rain": 1.95,
+          "hi": 34,
+          "lo": 24
+        }
+      },
+      "delta_pitched_peak": -16.8,
+      "delta_reason": "Model upgrade: 35%/45% rain-on-snow sponge cap & FLFC1 real-time bridge",
+      "tag": "physics"
+    },
+    {
+      "ts": "2026-12-24T15:25:04-08:00",
+      "label": "Dec 24 \u00b7 3:25 PM",
+      "base_swe_flat": 1.026,
+      "pitched_current": 4.7,
+      "pitched_peak": 56.0,
+      "pitched_peak_no_melt": 61.7,
+      "pitched_peak_label": "Sun 1/3",
+      "pitched_peak_status": "CLEAR ROOF",
+      "flat_current": 5.3,
+      "flat_peak": 68.5,
+      "flat_peak_label": "Sun 1/3",
+      "total_snow_in": 71.97,
+      "total_rain_in": 9.16,
+      "ros_days": 6,
+      "reset_active": false,
+      "days": {
+        "2026-12-24": {
+          "label": "Thu 12/24",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 39,
+          "lo": 16
+        },
+        "2026-12-25": {
+          "label": "Fri 12/25",
+          "snow": 6.13,
+          "rain": 0.0,
+          "hi": 36,
+          "lo": 24
+        },
+        "2026-12-26": {
+          "label": "Sat 12/26",
+          "snow": 5.95,
+          "rain": 1.54,
+          "hi": 34,
+          "lo": 14
+        },
+        "2026-12-27": {
+          "label": "Sun 12/27",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 36,
+          "lo": 13
+        },
+        "2026-12-28": {
+          "label": "Mon 12/28",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 38,
+          "lo": 19
+        },
+        "2026-12-29": {
+          "label": "Tue 12/29",
+          "snow": 1.56,
+          "rain": 0.24,
+          "hi": 35,
+          "lo": 17
+        },
+        "2026-12-30": {
+          "label": "Wed 12/30",
+          "snow": 0.36,
+          "rain": 4.03,
+          "hi": 36,
+          "lo": 33
+        },
+        "2026-12-31": {
+          "label": "Thu 12/31",
+          "snow": 13.64,
+          "rain": 1.18,
+          "hi": 36,
+          "lo": 28
+        },
+        "2027-01-01": {
+          "label": "Fri 1/1",
+          "snow": 23.73,
+          "rain": 0.0,
+          "hi": 28,
+          "lo": 13
+        },
+        "2027-01-02": {
+          "label": "Sat 1/2",
+          "snow": 4.44,
+          "rain": 0.22,
+          "hi": 34,
+          "lo": 10
+        },
+        "2027-01-03": {
+          "label": "Sun 1/3",
+          "snow": 16.16,
+          "rain": 1.95,
+          "hi": 34,
+          "lo": 24
+        }
+      },
+      "delta_pitched_peak": 0.6,
+      "delta_reason": "Minimal change (steady forecast)",
+      "tag": "steady"
+    },
+    {
+      "ts": "2026-12-24T17:25:33-08:00",
+      "label": "Dec 24 \u00b7 5:25 PM",
+      "base_swe_flat": 1.1,
+      "pitched_current": 5.1,
+      "pitched_peak": 24.0,
+      "pitched_peak_no_melt": 30.5,
+      "pitched_peak_label": "Sat 1/2",
+      "pitched_peak_status": "SAFE",
+      "flat_current": 5.7,
+      "flat_peak": 32.8,
+      "flat_peak_label": "Sun 1/3",
+      "total_snow_in": 29.66,
+      "total_rain_in": 6.48,
+      "ros_days": 4,
+      "reset_active": false,
+      "days": {
+        "2026-12-24": {
+          "label": "Thu 12/24",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 39,
+          "lo": 16
+        },
+        "2026-12-25": {
+          "label": "Fri 12/25",
+          "snow": 3.22,
+          "rain": 0.0,
+          "hi": 36,
+          "lo": 23
+        },
+        "2026-12-26": {
+          "label": "Sat 12/26",
+          "snow": 8.89,
+          "rain": 1.31,
+          "hi": 35,
+          "lo": 15
+        },
+        "2026-12-27": {
+          "label": "Sun 12/27",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 38,
+          "lo": 14
+        },
+        "2026-12-28": {
+          "label": "Mon 12/28",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 39,
+          "lo": 19
+        },
+        "2026-12-29": {
+          "label": "Tue 12/29",
+          "snow": 0.57,
+          "rain": 0.09,
+          "hi": 35,
+          "lo": 18
+        },
+        "2026-12-30": {
+          "label": "Wed 12/30",
+          "snow": 0.89,
+          "rain": 4.04,
+          "hi": 37,
+          "lo": 31
+        },
+        "2026-12-31": {
+          "label": "Thu 12/31",
+          "snow": 4.15,
+          "rain": 1.03,
+          "hi": 35,
+          "lo": 27
+        },
+        "2027-01-01": {
+          "label": "Fri 1/1",
+          "snow": 10.78,
+          "rain": 0.0,
+          "hi": 31,
+          "lo": 12
+        },
+        "2027-01-02": {
+          "label": "Sat 1/2",
+          "snow": 0.31,
+          "rain": 0.0,
+          "hi": 28,
+          "lo": 11
+        },
+        "2027-01-03": {
+          "label": "Sun 1/3",
+          "snow": 0.85,
+          "rain": 0.01,
+          "hi": 38,
+          "lo": 28
+        }
+      },
+      "delta_pitched_peak": -32.0,
+      "delta_reason": "Sun 1/3 -15.3\" snow & -1.94\" rain; Fri 1/1 -13.0\" snow; Thu 12/31 -9.5\" snow & -0.15\" rain",
+      "tag": "major_shift"
+    },
+    {
+      "ts": "2026-12-24T21:04:15-08:00",
+      "label": "Dec 24 \u00b7 9:04 PM",
+      "base_swe_flat": 1.1,
+      "pitched_current": 5.1,
+      "pitched_peak": 22.4,
+      "pitched_peak_no_melt": 28.2,
+      "pitched_peak_label": "Sat 1/2",
+      "pitched_peak_status": "SAFE",
+      "flat_current": 5.7,
+      "flat_peak": 28.8,
+      "flat_peak_label": "Sun 1/3",
+      "total_snow_in": 31.72,
+      "total_rain_in": 5.49,
+      "ros_days": 4,
+      "reset_active": false,
+      "days": {
+        "2026-12-24": {
+          "label": "Thu 12/24",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 39,
+          "lo": 16
+        },
+        "2026-12-25": {
+          "label": "Fri 12/25",
+          "snow": 4.72,
+          "rain": 0.0,
+          "hi": 36,
+          "lo": 22
+        },
+        "2026-12-26": {
+          "label": "Sat 12/26",
+          "snow": 9.45,
+          "rain": 0.32,
+          "hi": 36,
+          "lo": 15
+        },
+        "2026-12-27": {
+          "label": "Sun 12/27",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 38,
+          "lo": 14
+        },
+        "2026-12-28": {
+          "label": "Mon 12/28",
+          "snow": 0.0,
+          "rain": 0.0,
+          "hi": 39,
+          "lo": 19
+        },
+        "2026-12-29": {
+          "label": "Tue 12/29",
+          "snow": 0.57,
+          "rain": 0.09,
+          "hi": 35,
+          "lo": 18
+        },
+        "2026-12-30": {
+          "label": "Wed 12/30",
+          "snow": 0.89,
+          "rain": 4.04,
+          "hi": 37,
+          "lo": 31
+        },
+        "2026-12-31": {
+          "label": "Thu 12/31",
+          "snow": 4.15,
+          "rain": 1.03,
+          "hi": 35,
+          "lo": 27
+        },
+        "2027-01-01": {
+          "label": "Fri 1/1",
+          "snow": 10.78,
+          "rain": 0.0,
+          "hi": 31,
+          "lo": 12
+        },
+        "2027-01-02": {
+          "label": "Sat 1/2",
+          "snow": 0.31,
+          "rain": 0.0,
+          "hi": 28,
+          "lo": 11
+        },
+        "2027-01-03": {
+          "label": "Sun 1/3",
+          "snow": 0.85,
+          "rain": 0.01,
+          "hi": 38,
+          "lo": 28
+        }
+      },
+      "delta_pitched_peak": -1.6,
+      "delta_reason": "Sat 12/26 -0.99\" rain; Fri 12/25 +1.5\" snow",
+      "tag": "steady"
+    }
+  ]
+}

@@ -47,6 +47,7 @@ MONITOR_THRESHOLD = 40.0
 CLEAR_THRESHOLD = 55.0
 DEFAULT_FOOTPRINT = 1850
 RAIN_MELT_COEFF = 0.007  # in SWE per in rain per deg F above 32 F (USACE advective rain melt)
+HISTORY_MAX_ENTRIES = 200
 
 SCENARIOS: dict[str, dict[str, float]] = {
     "pitched": {"snow": 0.90, "rain": 0.75, "sponge_cap": 0.35},
@@ -1407,6 +1408,162 @@ def should_send_email(
     return True, f"Daily 8 AM Pacific window ({today_str})"
 
 
+# ---------------------------------------------------------------------------
+# Forecast history & run-to-run diff attribution
+# ---------------------------------------------------------------------------
+
+def compute_history_diff_reason(
+    prev_entry: dict[str, Any] | None,
+    curr_entry: dict[str, Any],
+    explicit_note: str | None = None,
+) -> tuple[str, str]:
+    """Return (reason_text, tag) explaining what drove the change between two forecast runs."""
+    if prev_entry is None:
+        return "Initial recorded baseline", "initial"
+    if explicit_note:
+        return explicit_note, "physics"
+    if curr_entry.get("reset_active") and not prev_entry.get("reset_active"):
+        return "Snow-removal baseline reset applied", "reset"
+
+    delta_peak = float(curr_entry.get("pitched_peak", 0.0)) - float(prev_entry.get("pitched_peak", 0.0))
+    prev_days = prev_entry.get("days") or {}
+    curr_days = curr_entry.get("days") or {}
+
+    drivers: list[tuple[float, str]] = []
+    for date_str, c in curr_days.items():
+        label = str(c.get("label") or date_str)
+        c_snow = float(c.get("snow", 0.0))
+        c_rain = float(c.get("rain", 0.0))
+        if date_str not in prev_days:
+            if c_snow >= 1.0 or c_rain >= 0.25:
+                impact = c_snow / 10.0 + c_rain * 0.75
+                parts = []
+                if c_snow >= 1.0:
+                    parts.append(f"+{c_snow:.1f}\" snow")
+                if c_rain >= 0.25:
+                    parts.append(f"+{c_rain:.2f}\" rain")
+                drivers.append((impact, f"New {label}: {' & '.join(parts)}"))
+            continue
+
+        p = prev_days[date_str]
+        d_snow = c_snow - float(p.get("snow", 0.0))
+        d_rain = c_rain - float(p.get("rain", 0.0))
+        impact = abs(d_snow) / 10.0 + abs(d_rain) * 0.75
+        if impact >= 0.12:
+            parts = []
+            if abs(d_snow) >= 0.8:
+                parts.append(f"{d_snow:+.1f}\" snow")
+            if abs(d_rain) >= 0.10:
+                parts.append(f"{d_rain:+.2f}\" rain")
+            if parts:
+                drivers.append((impact, f"{label} {' & '.join(parts)}"))
+
+    d_base = float(curr_entry.get("base_swe_flat", 0.0)) - float(prev_entry.get("base_swe_flat", 0.0))
+    if abs(d_base) >= 0.15:
+        drivers.append((abs(d_base) * 0.9, f"Base SWE {d_base:+.2f}\""))
+
+    drivers.sort(key=lambda x: x[0], reverse=True)
+    if drivers:
+        reason = "; ".join(text for _, text in drivers[:3])
+    elif abs(delta_peak) < 1.0:
+        reason = "Minimal change (steady forecast)"
+    else:
+        reason = "Gradual multi-day forecast / melt adjustment"
+
+    if abs(delta_peak) >= 8.0:
+        tag = "major_shift"
+    elif abs(delta_peak) >= 2.5:
+        tag = "shift"
+    else:
+        tag = "steady"
+    return reason, tag
+
+
+def build_history_entry(
+    data: dict[str, Any],
+    prev_entry: dict[str, Any] | None = None,
+    explicit_note: str | None = None,
+) -> dict[str, Any]:
+    ts = str(data.get("updated_at") or datetime.now(PACIFIC_TZ).isoformat(timespec="seconds"))
+    try:
+        dt_pac = datetime.fromisoformat(ts).astimezone(PACIFIC_TZ)
+        label = dt_pac.strftime("%b %-d · %-I:%M %p")
+    except ValueError:
+        label = str(data.get("updated_display") or ts)
+
+    summary = data.get("summary") or {}
+    pitched = summary.get("pitched") or {}
+    flat = summary.get("flat") or {}
+    reset_info = data.get("reset_info") or {}
+    days_map: dict[str, dict[str, Any]] = {}
+    for d in data.get("forecast_days") or []:
+        date_str = str(d.get("date") or "")
+        if not date_str:
+            continue
+        days_map[date_str] = {
+            "label": str(d.get("label") or date_str),
+            "snow": round(float(d.get("snow", 0.0)), 2),
+            "rain": round(float(d.get("rain", 0.0)), 2),
+            "hi": int(round(float(d.get("hi", 32)))),
+            "lo": int(round(float(d.get("lo", 20)))),
+        }
+
+    entry: dict[str, Any] = {
+        "ts": ts,
+        "label": label,
+        "base_swe_flat": round(float(data.get("base_swe_flat") or 0.0), 3),
+        "pitched_current": round(float(pitched.get("current_psf") or 0.0), 1),
+        "pitched_peak": round(float(pitched.get("peak_psf") or 0.0), 1),
+        "pitched_peak_no_melt": round(float(pitched.get("peak_psf_no_melt") or pitched.get("peak_psf") or 0.0), 1),
+        "pitched_peak_label": pitched.get("peak_label"),
+        "pitched_peak_status": pitched.get("peak_status"),
+        "flat_current": round(float(flat.get("current_psf") or 0.0), 1),
+        "flat_peak": round(float(flat.get("peak_psf") or 0.0), 1),
+        "flat_peak_label": flat.get("peak_label"),
+        "total_snow_in": round(float(summary.get("total_snow_in") or 0.0), 2),
+        "total_rain_in": round(float(summary.get("total_rain_in") or 0.0), 2),
+        "ros_days": int(summary.get("ros_days") or 0),
+        "reset_active": bool(reset_info.get("last_reset_at")),
+        "days": days_map,
+    }
+    if prev_entry is None:
+        entry["delta_pitched_peak"] = None
+    else:
+        entry["delta_pitched_peak"] = round(entry["pitched_peak"] - float(prev_entry.get("pitched_peak") or 0.0), 1)
+    reason, tag = compute_history_diff_reason(prev_entry, entry, explicit_note=explicit_note)
+    entry["delta_reason"] = reason
+    entry["tag"] = tag
+    return entry
+
+
+def append_history_entry(
+    history_path: Path,
+    data: dict[str, Any],
+    max_entries: int = HISTORY_MAX_ENTRIES,
+    explicit_note: str | None = None,
+) -> dict[str, Any]:
+    hist = load_json(history_path, {"schema_version": 1, "entries": []})
+    entries: list[dict[str, Any]] = list(hist.get("entries") or [])
+    new_ts = str(data.get("updated_at") or "")
+
+    # Deduplicate by timestamp: replace the last entry if it matches the same run timestamp
+    if entries and entries[-1].get("ts") == new_ts:
+        prev_entry = entries[-2] if len(entries) >= 2 else None
+        entry = build_history_entry(data, prev_entry=prev_entry, explicit_note=explicit_note)
+        entries[-1] = entry
+    else:
+        prev_entry = entries[-1] if entries else None
+        entry = build_history_entry(data, prev_entry=prev_entry, explicit_note=explicit_note)
+        entries.append(entry)
+
+    if len(entries) > max_entries:
+        entries = entries[-max_entries:]
+    hist["schema_version"] = 1
+    hist["entries"] = entries
+    save_json(history_path, hist)
+    return entry
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Update Tahoe Roof Snow Load dashboard data and send daily report.")
     parser.add_argument("--dry-run", action="store_true", help="Fetch live data and preview email without writing files or sending email.")
@@ -1417,11 +1574,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--reset-load-psf", type=float, default=None, help="Manual remaining load in psf after clearing (default 0.0).")
     parser.add_argument("--data-file", default="data.json", help="Path to data.json")
     parser.add_argument("--state-file", default="state.json", help="Path to state.json")
+    parser.add_argument("--history-file", default="history.json", help="Path to history.json")
     args = parser.parse_args(argv)
 
     now_pacific = datetime.now(PACIFIC_TZ)
     data_path = Path(args.data_file)
     state_path = Path(args.state_file)
+    history_path = Path(args.history_file)
     existing_data = load_json(data_path, {})
     state = load_json(state_path, {
         "last_reset_at": None,
@@ -1593,7 +1752,8 @@ def main(argv: list[str] | None = None) -> int:
 
     save_json(data_path, new_data)
     save_json(state_path, state)
-    print(f"Wrote {data_path} and {state_path}.")
+    hist_entry = append_history_entry(history_path, new_data)
+    print(f"Wrote {data_path}, {state_path}, and {history_path} ({hist_entry['delta_reason']}).")
 
     send_ok, send_reason = should_send_email(now_pacific, state, args.skip_email, args.scheduled_hourly)
     print(f"Email gate: {send_reason}")

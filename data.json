@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T17:25:33-08:00",
-  "updated_display": "Thu, Dec 24, 2026 (5:25 PM PST)",
+  "updated_at": "2026-12-24T21:04:15-08:00",
+  "updated_display": "Thu, Dec 24, 2026 (9:04 PM PST)",
   "property": {
     "title": "Meyers / South Lake Tahoe Home",
     "subtitle": "Meyers / South Lake Tahoe, CA 96150 \u00b7 2,286 sq ft, 2-story, built 2004, ~4:12\u20135:12 comp shingle",
@@ -15,9 +15,9 @@
   },
   "base_swe_flat": 1.1,
   "flfc1_obs_swe": 1.1,
-  "flfc1_obs_utc": "2026-12-25 00",
+  "flfc1_obs_utc": "2026-12-25 04",
   "base_psf_override": null,
-  "base_source_note": "FLFC1 sensor 1.10\" SWE (Dec 24 4 PM PST) bridged with Open-Meteo hourly precip/melt through 5 PM PST (+0.00\" SWE) = 1.10\" flat (5.7 psf flat / 5.1 psf pitched).",
+  "base_source_note": "FLFC1 sensor 1.10\" SWE (Dec 24 8 PM PST) bridged with Open-Meteo hourly precip/melt through 9 PM PST (+0.00\" SWE) = 1.10\" flat (5.7 psf flat / 5.1 psf pitched).",
   "reset_info": {
     "last_reset_at": null,
     "reset_load_psf": null,
@@ -55,8 +55,8 @@
       }
     ]
   },
-  "stations_header": "Nearby Observed SWE Stations (NOHRSC, 2026-12-25 00 UTC)",
-  "stations_updated_note": "Latest published Sierra Nevada sensor readings (2026-12-25 00 UTC). Fallen Leaf Lake matches Meyers' ~6,300 ft elevation.",
+  "stations_header": "Nearby Observed SWE Stations (NOHRSC, 2026-12-25 04 UTC)",
+  "stations_updated_note": "Latest published Sierra Nevada sensor readings (2026-12-25 04 UTC). Fallen Leaf Lake matches Meyers' ~6,300 ft elevation.",
   "stations": [
     {
       "id": "FLFC1",
@@ -78,7 +78,7 @@
       "id": "HGNC1",
       "name": "Hagan's Meadow SNOTEL",
       "elev": "7,792 ft",
-      "swe": 3.7,
+      "swe": 3.6,
       "note": "South shore upper basin",
       "highlight": false
     },
@@ -108,7 +108,7 @@
       "snow": 0.0,
       "rain": 0.0,
       "slr": 9,
-      "meltSwePitched": 0.0052,
+      "meltSwePitched": 0.001,
       "meltSweFlat": 0.0,
       "snowLevel": "Dry",
       "cond": "Dry (rem. day)",
@@ -118,27 +118,27 @@
       "date": "2026-12-25",
       "label": "Fri 12/25",
       "hi": 36,
-      "lo": 23,
-      "snow": 3.22,
+      "lo": 22,
+      "snow": 4.72,
       "rain": 0.0,
       "slr": 9,
-      "meltSwePitched": 0.1005,
-      "meltSweFlat": 0.0594,
-      "snowLevel": "2,900\u20133,700",
-      "cond": "Light snow",
+      "meltSwePitched": 0.0429,
+      "meltSweFlat": 0.026,
+      "snowLevel": "3,200\u20134,000",
+      "cond": "Moderate snow",
       "ros": false
     },
     {
       "date": "2026-12-26",
       "label": "Sat 12/26",
-      "hi": 35,
+      "hi": 36,
       "lo": 15,
-      "snow": 8.89,
-      "rain": 1.31,
+      "snow": 9.45,
+      "rain": 0.32,
       "slr": 9,
-      "meltSwePitched": 0.0354,
-      "meltSweFlat": 0.0241,
-      "snowLevel": "4,400\u20137,000",
+      "meltSwePitched": 0.0542,
+      "meltSweFlat": 0.0333,
+      "snowLevel": "4,400\u20136,700",
       "cond": "Heavy wet snow + mix",
       "ros": true
     },
@@ -281,40 +281,40 @@
     "peak_gust_mph": 51
   },
   "summary": {
-    "total_snow_in": 29.66,
-    "total_rain_in": 6.48,
+    "total_snow_in": 31.72,
+    "total_rain_in": 5.49,
     "ros_days": 4,
     "peak_rain_in": 4.04,
     "peak_rain_label": "Wed 12/30",
     "pitched": {
       "current_psf": 5.1,
       "current_pct_pf": 4.9,
-      "current_lbs": 9474,
+      "current_lbs": 9514,
       "current_status": "SAFE",
-      "peak_psf": 24.0,
-      "peak_pct_pf": 22.9,
-      "peak_lbs": 44488,
+      "peak_psf": 22.4,
+      "peak_pct_pf": 21.4,
+      "peak_lbs": 41476,
       "peak_status": "SAFE",
       "peak_label": "Sat 1/2",
       "peak_date": "2027-01-02",
-      "peak_psf_no_melt": 30.5,
+      "peak_psf_no_melt": 28.2,
       "peak_status_no_melt": "SAFE",
-      "total_melt_psf": 5.6
+      "total_melt_psf": 5.3
     },
     "flat": {
       "current_psf": 5.7,
       "current_pct_pf": 5.4,
       "current_lbs": 10582,
       "current_status": "SAFE",
-      "peak_psf": 32.8,
-      "peak_pct_pf": 31.3,
-      "peak_lbs": 60759,
+      "peak_psf": 28.8,
+      "peak_pct_pf": 27.4,
+      "peak_lbs": 53242,
       "peak_status": "SAFE",
       "peak_label": "Sun 1/3",
       "peak_date": "2027-01-03",
-      "peak_psf_no_melt": 37.4,
+      "peak_psf_no_melt": 33.1,
       "peak_status_no_melt": "SAFE",
-      "total_melt_psf": 3.8
+      "total_melt_psf": 3.7
     }
   }
 }
